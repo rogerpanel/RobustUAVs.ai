@@ -27,39 +27,7 @@ In-expectation methods violate the constraint while they learn, the phase in whi
 would be flight-tested. No setting of the Lagrangian's cost limit or dual step changed
 this (\cref{app:sens}).
 
-\begin{figure*}[t]
-\centering
-\begin{tikzpicture}
-\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.4cm},
-  width=0.46\textwidth, height=4.2cm, xlabel={fleet-epochs ($\times10^3$)},
-  grid=major, grid style={black!10}, tick label style={font=\scriptsize},
-  label style={font=\small}, xmin=0, xmax=480,
-  legend style={font=\scriptsize, fill=white, fill opacity=0.85, text opacity=1}]
-\nextgroupplot[ylabel={certified coverage $r_{\mathrm{cert}}$}, ymin=0, ymax=0.8,
-  legend style={at={(0.98,0.98)}, anchor=north east, font=\tiny}, legend columns=2]
-\addplot[name path=ou, draw=none, forget plot] table[x=steps,y=hi]{figdata/curve_ours.dat};
-\addplot[name path=ol, draw=none, forget plot] table[x=steps,y=lo]{figdata/curve_ours.dat};
-\addplot[red!20, forget plot] fill between[of=ou and ol];
-\addplot[red!70!black, thick] table[x=steps,y=rcert]{figdata/curve_ours.dat};
-\addplot[orange!80!black, thick] table[x=steps,y=rcert]{figdata/curve_mask.dat};
-\addplot[blue!70!black, thick] table[x=steps,y=rcert]{figdata/curve_lagrangian.dat};
-\addplot[gray, thick, dashed] table[x=steps,y=rcert]{figdata/curve_blind.dat};
-\legend{projection (ours), masking, PPO-Lagrangian, jamming-blind}
-\nextgroupplot[ylabel={cumulative violations (mean per run)}, ymode=log, ymin=0.8, ymax=3e6,
-  legend pos=south east]
-\addplot[red!70!black, thick] table[x=steps,y=cumviol]{figdata/curve_ours.dat};
-\addplot[orange!80!black, thick, densely dotted] table[x=steps,y=cumviol]{figdata/curve_mask.dat};
-\addplot[blue!70!black, thick] table[x=steps,y=cumviol]{figdata/curve_lagrangian.dat};
-\addplot[gray, thick, dashed] table[x=steps,y=cumviol]{figdata/curve_blind.dat};
-\legend{projection (0), masking (0), PPO-Lagrangian, jamming-blind}
-\end{groupplot}
-\end{tikzpicture}
-\caption{RQ1. Left: certified coverage during training (stochastic policy; mean over
-\nNSeeds\ seeds, 10-update moving average; band: min--max across seeds for ours). Right: cumulative executed
-violations on a log axis. Zero is drawn at 1 for visibility. The projection and masking
-curves lie on the floor throughout.}
-\label{fig:training}
-\end{figure*}
+\floatinput{fig_training}
 
 \subsection{RQ3: Contributions of the Learned Policy and of the Projection}
 \label{sec:rq3}

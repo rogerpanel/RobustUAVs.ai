@@ -105,8 +105,14 @@ with a certificate that an adversary moves and a learned allocator that we do no
 Proofs, the full experimental record and the related-work discussion are in the
 supplement; the code and data regenerate every number of both documents.
 
+\input{fig_framework}
+
 \section{Certificate, System and Threat Model}
 \label{sec:cert}
+\Cref{fig:framework} summarises the approach: measured constants fix the certificate, the
+certificate fixes the constraint set, and the allocation layer enforces that set inside the
+learning loop.
+
 \emph{Certificate.} Let $\Delta_i(t)$ be the \emph{staleness} of aircraft $i$'s navigation
 input, the age of the newest trustworthy fix on which it acts. It grows at one second per
 second during dead reckoning and jumps when a relay attacker, hiding below a per-hop
@@ -159,7 +165,18 @@ We require \emph{integrity} (G1: (C) holds at every epoch of training and deploy
 every $\theta$ and every certificate trajectory), \emph{availability} (G2: the executed
 assignment covers as many tasks as the certificates allow, with the worst case known
 exactly), \emph{bounded exposure} between epochs (G3) and \emph{bounded influence} of
-misreporting aircraft (G4). The \emph{eligibility graph} $G(t)$ joins $i$ to $j$ iff
+misreporting aircraft (G4).
+
+\emph{Fleet CMDP.} The fleet is a constrained Markov decision
+process~\cite{altman1999cmdp} whose state holds positions, task sites and every
+$\rho_i(t)$, whose action is an assignment and whose reward is \emph{certified coverage},
+the share of task value held on site by an aircraft that is certified for it:
+$r_{\mathrm{cert}}(t)=\sum_j v_j\,\mathbb 1[\text{holder of $j$ on site and
+}\rho_{\sigma^{-1}(j)}(t)\le\alpha_j]/\sum_j v_j$. The constraint is (C), required
+pointwise and not in expectation. This quantifier is what separates the problem from
+standard safe RL: a Lagrangian method prices violations and so must commit them to learn
+the price, whereas here the feasible set is known in closed form before the action is
+executed, because the cost is exogenous to the agent's own trajectory. The \emph{eligibility graph} $G(t)$ joins $i$ to $j$ iff
 $\rho_i(t)\le\alpha_j$. Sort the alert limits ascending and let
 $n_k:=|\{i:\rho_i\le\alpha_{(k)}\}|$; since neighbourhoods are nested, $G(t)$ is a
 difference graph~\cite{hammer1990difference}.
@@ -239,6 +256,17 @@ For the coverage-only objective, the greedy nested variant of \cref{lem:ore} ach
 and the cardinality part of (ii) in $O(N\log N+M\log M)$.
 \end{theorem}
 
+\emph{Proof sketch.} (i)~$\Proj$ returns a matching of $E$, which with zero bands is
+exactly $G(t_k)$, whatever the proposal. (ii)~Every edge weighs at least $B$, and the value
+and agreement terms of a whole matching total less than $B$, so a maximum-weight matching
+first maximises cardinality, which is $M-d$ by \cref{lem:ore}. The task sets of maximum
+matchings are the bases of a transversal matroid; if the value were not maximal, basis
+exchange would raise it by at least $\min\Delta v$ while agreement changes by at most $N$,
+and the choice of $c_v$ makes that a strict gain in weight, a contradiction. (iii)~$\Proj$
+is a deterministic function of $(a,s)$, so the environment with $\Proj$ inside it is an
+MDP over proposals, and the likelihood-ratio gradient differentiates only the policy's
+log-probabilities. Full proofs are in \suppapp{app:proofs}.
+
 Part (i) alone is the familiar shield guarantee, which per-agent action
 masking~\cite{huang2022masking} also gives. Masking cannot give (ii): agents that each pick
 a feasible task still collide. The placement in (iii) follows the
@@ -263,7 +291,9 @@ An aircraft whose protection level is $\rho$ can hold a task with alert limit $\
 under this rule only if $\Delta t\le(\alpha-\rho)/\Lrho$.
 \end{theorem}
 
-With the measured constants, an aircraft at the benign floor can hold a 2\,m corridor only
+The proof is one line: a kept task satisfies $\rho_i(t_k)+\Lrho\Delta t\le\alpha_j$ and
+an acquired one $\rho_i(t_k)+\Lrho T_{\mathrm a}\le\alpha_j$, and without a jump
+$\rho_i(t)\le\rho_i(t_k)+\Lrho(t-t_k)$. With the measured constants, an aircraft at the benign floor can hold a 2\,m corridor only
 if $\Delta t\le(2-\nRhoFloor)/\nKappa=\nDtMax$\,s, an allocator rate of $\nRateMin$\,Hz.
 Jumps cannot be predicted from a rate bound, so \cref{thm:predict} isolates the exposure
 that prediction cannot remove.
@@ -307,8 +337,18 @@ independent model then underestimates multi-task loss, the dangerous direction.
 aircraft and $M=8$ tasks on a $1\times1$\,km arena, decision epochs of $\Delta t=0.5$\,s and
 missions of 150\,s. Certificates follow~\eqref{eq:rho} with Poisson jamming and fault
 onsets, measured relay-delay jumps, a measured benign floor and two mobile jammers that
-add common-cause dead reckoning. Alert limits are drawn from $\{2,5,10,20\}$\,m. The
-learner is parameter-shared multi-agent PPO~\cite{schulman2017ppo,yu2022mappo} with
+add common-cause dead reckoning. Alert limits are drawn from $\{2,5,10,20\}$\,m with values $\{4,3,2,1\}$; aircraft fly at
+15\,m/s and a task is on site within 30\,m. Rates of onset are stated modelling assumptions
+and are swept, whereas every magnitude is measured: relay jumps are sums of two residuals
+drawn from the \nNHidden\ measured undetected residuals and the floor is drawn from the
+\nNBenign\ measured benign ones. Each aircraft observes its position, $\rho_i$ and its
+change, whether it holds a task, and for each task in order of distance the relative
+position, alert limit, value, eligibility and holder flag, together with the fleet's count
+profile and the jammer offsets. The
+learner is parameter-shared multi-agent PPO~\cite{schulman2017ppo,yu2022mappo}: the actor
+outputs a categorical over \{keep, idle, $k$-th nearest task\} per aircraft and a
+centralised critic sees the aircraft's observation and the fleet mean. Training uses 16
+parallel fleets and 200 updates ($5.8\times10^6$ agent-epochs per run), with
 \nNSeeds\ training seeds per method; \emph{ours} places \cref{alg:proj} in the
 environment. Baselines are per-agent masking, PPO-, PID- and MAPPO-Lagrangian
 \cite{stooke2020pid,gu2023macpo}, QMIX~\cite{rashid2020qmix}, a jamming-blind policy, a
@@ -322,12 +362,25 @@ in \supp{sec:design}.
 \emph{Closed forms.} Over \nVerInst\ random nested instances, a brute-force oracle agreed
 with every closed form in all \nVerTotal\ comparisons (\supp{sec:results}).
 
-\emph{Violations during learning (RQ1).} With the projection in the environment the
+\input{float_fig_training}
+
+\emph{Violations during learning (RQ1).} \Cref{fig:training} tracks certified coverage
+and cumulative violations over training. With the projection in the environment the
 policy executed no infeasible assignment over $\nOursTrainSteps$ agent-epochs of training,
-from the first update. PPO-Lagrangian, which observes the certificate, executed
-\nLagTrainViol\ ($\nLagTrainRate\%$ of agent-epochs) and then largely stopped serving
-tasks; MAPPO-Lagrangian with a cost critic executed \nMLagTrainViol, and no setting of the
-cost limit or dual step removed the violations (\supp{sec:rq1}, \suppapp{app:sens}).
+from the first update; per-agent masking also reached zero, as separability predicts.
+PPO-Lagrangian, which observes the certificate, executed
+\nLagTrainViol\ ($\nLagTrainRate\%$ of agent-epochs); its multiplier then rose until the
+policy largely stopped serving tasks, and its evaluation violations still average
+$\nLagViolMean\%$, above its 0.5\% limit. The jamming-blind policy executed
+\nBlindTrainViol\ ($\nBlindTrainRate\%$). Stronger in-expectation learners fare no better
+(\cref{tab:r2}): MAPPO-Lagrangian with a cost critic executed \nMLagTrainViol\
+($\nMLagTrainRate\%$) and \nMLagZeroTrainViol\ with a cost limit of zero, PID-Lagrangian
+\nPidLagTrainViol\ before it stopped serving tasks altogether, and QMIX without masks
+\nQmixTrainViol. No setting of the cost limit or dual step removed the violations
+(\supp{sec:rq1}, \suppapp{app:sens}). Only the methods that remove infeasible actions by
+construction, our layer and masking, learned without a violation, and learning is the
+phase in which a fleet would be flight-tested.
+
 
 \begin{table*}[t]
 \centering\footnotesize
@@ -340,6 +393,8 @@ Train viol.: executed infeasible assignments over all of training.}
 \label{tab:main}
 \input{tab_main}
 \end{table*}
+
+\input{float_tab_r2}
 
 \emph{What the monitor and the policy each contribute (RQ3).} \Cref{tab:main} shows that
 the mechanism does most of the work. Adding the projection at deployment to any learned
@@ -394,13 +449,18 @@ allocators. No learned run executed an infeasible assignment.}
 \resizebox{\textwidth}{!}{\input{tab_r10scale}}
 \end{table*}
 
+\input{float_fig_latency}
+
 \emph{Coverage under degradation and latency (RQ2, RQ4).} With $b=\nCollB$ of 12
 certificates collapsed, the fleet still certifies $\nCollWorst$ of 8 tasks against the
 worst adversary, where the generic bound guarantees $\nCollGeneric$; \cref{prop:graded}
 coincided with the brute-force worst case in $\nGradTight\%$ of instances. The closed-form
 monitor takes $\nLatCFThousand$\,ms at $N=1000$ and $\nLatCFHundredK$\,ms at $N=10^5$ on a
 \nLatThreads-vCPU server; the exact projection takes $\nLatHunTwelve$\,ms at $N=12$ and
-$\nLatHunTwoK$\,ms at $N=2000$ (\supp{sec:rq2}).
+$\nLatHunTwoK$\,ms at $N=2000$, within the $\nDtMax$\,s epoch that \cref{thm:predict}
+requires (\cref{fig:latency}). Beyond that range the greedy nested projection
+($\nLatGNPHundredK$\,ms at $N=10^5$) retains the cardinality guarantee, so the monitor is
+not the bottleneck of the allocation loop at any fleet size we tested (\supp{sec:rq2}).
 
 \emph{Between decision epochs (RQ5).} At 2\,Hz under (C) alone, $\nXOursExp\%$ of
 agent-epochs are exposed between decisions. Retrained at $\Delta t=0.19$\,s with the
