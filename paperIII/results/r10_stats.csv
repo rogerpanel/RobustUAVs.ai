@@ -1,0 +1,4 @@
+comparison,n_train_seeds,mean_diff,ci_lo,ci_hi,n_positive,wilcoxon_p
+ours vs keep-or-nearest+projection,10,0.0601,0.0528,0.0669,10,0.00195
+ours vs CBBA,10,-0.0447,-0.0519,-0.0379,0,0.00195
+ours vs masking+projection,10,-0.0039,-0.0135,0.0055,4,0.625

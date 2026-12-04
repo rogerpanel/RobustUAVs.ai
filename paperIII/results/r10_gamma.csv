@@ -1,0 +1,5 @@
+scope,n,max_m_s,q99_m_s,covered_fraction_95conf
+all samples,674,1.625,1.6137,0.99557
+gps_jamming,496,1.2309,0.8981,0.99398
+gps_spoofing,178,1.625,1.6242,0.98331
+flights as units,2,1.625,,0.22361
