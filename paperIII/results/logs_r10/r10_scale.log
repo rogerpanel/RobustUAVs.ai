@@ -1,0 +1,28 @@
+26 jobs
+done r10_N24 ours-kbs_s1
+done r10_N24 ours-kbs_s0
+done r10_N24_prox ours-kbsprox_s0
+done r10_N24_prox ours-kbsprox_s1
+done r10_N24_prox ours-kbsprox_s2
+done r10_N24 ours-kbs_s2
+done r10_N24 ours-kbs_s3
+done r10_N24_prox ours-kbsprox_s3
+done r10_N24_prox ours-kbsprox_s4
+done r10_N24 ours-kbs_s4
+done r10_N48 ours-kbs_s0
+done r10_N48_prox ours-kbsprox_s0
+done r10_N48 ours-kbs_s1
+done r10_N48_prox ours-kbsprox_s1
+done r10_N48 ours-kbs_s2
+done r10_N48_prox ours-kbsprox_s2
+done r10_N48_prox ours-kbsprox_s3
+done r10_N48 ours-kbs_s3
+done r10_N48 ours-kbs_s4
+done r10_N48_prox ours-kbsprox_s4
+done r10_N96 ours-kbs_s0
+done r10_N96_prox ours-kbsprox_s0
+done r10_N96 ours-kbs_s1
+done r10_N96_prox ours-kbsprox_s1
+done r10_N96 ours-kbs_s2
+done r10_N96_prox ours-kbsprox_s2
+all R10 jobs finished
