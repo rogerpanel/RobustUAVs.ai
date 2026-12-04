@@ -1,14 +1,15 @@
-# Certificates as Constraints: artifact for review
+# Certificates as Constraints: artifact
 
-This repository is the anonymised artifact for the paper *Certificates as Constraints: A Certified
+This repository is the artifact for the paper *Certificates as Constraints: A Certified
 Reference Monitor for Learned Task Allocation in UAV Swarms under Navigation Attacks*. It contains
 the certified projection layer and its closed-form monitors, the brute-force oracle that checks
 them, the fleet simulator, the multi-agent learning study, the PX4 software-in-the-loop flight
 driver with its ground-truth soundness oracle, the two pre-registration protocols, every result
 file, and the scripts that write those results into the manuscript.
 
-It is anonymised for double-blind review. Author names, affiliations, the address of the data
-mirror and the original commit history have been removed and will be restored on acceptance.
+It accompanies the submission to the IEEE Internet of Things Journal. It is a self-contained
+export of the project: internal infrastructure addresses (including the address of the data
+mirror) and the original commit history are not part of it.
 
 | | |
 |---|---|
@@ -204,7 +205,7 @@ machine and records the load and CPU (`results/server_logs/2026-10-14/`). `r3` e
 staleness traces of the measured-trace replay from the public UAV attack dataset cited in the
 paper; stage its flight logs under `data/raw/uav_attack_whelan/` (or pass
 `r3_extract_traces.py --root <dir>`). The address of the aggregated mirror that
-`data/fetch_kaggle.py` downloads is withheld during review, because it identifies the authors.
+`data/fetch_kaggle.py` downloads is not part of this export.
 The extracted traces (`r3_staleness_traces.csv`) are committed, so the trace-driven lift and
 learning runs need no download.
 
@@ -249,12 +250,12 @@ paperIII/experiments/      certcmdp/ (certificate.py, combinatorics.py, env.py, 
                            run_server_paperIII.sh
 paperIII/results/          result files (CSV); e5_marl*/, r9/ and r10_*/ hold the learning runs;
                            server_logs/ holds the driver, soundness and server logs
-paperIII/manuscript/       main.tex (IEEEtran), sec_results_marl.tex, fig_framework.tex, refs.bib;
+paperIII/manuscript/       main.tex (IEEEtran, journal mode), sec_results_marl.tex, fig_framework.tex, refs.bib;
                            numbers.tex, tab_*.tex and figdata/ are generated
 paperIII/R4B_PROTOCOL.md   pre-registration of the rerun of the flight experiment
 paperIII/R4C_PROTOCOL.md   pre-registration of the third flight run
 results/                   shared measured inputs of the certificate (hop ledger, γ samples,
                            local Lipschitz estimate)
 platform/backend/app/      mesh generator used by the consensus study
-data/fetch_kaggle.py       staging script for the public corpus (address withheld during review)
+data/fetch_kaggle.py       staging script for the public corpus (mirror address not included)
 ```
