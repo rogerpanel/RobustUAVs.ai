@@ -42,7 +42,8 @@ SUBSETS = {
     "I": ["paperI", "results", "data/fetch_kaggle.py", "requirements.txt", "LICENSE"],
     "II": ["paperII", "results/certified_floor_vs_theta.csv", "results/local_lipschitz.csv",
            "results/gamma_campaign_bins.csv", "results/mission_distribution.csv", "LICENSE"],
-    "III": ["paperIII", "results", "data/fetch_kaggle.py", "platform/backend/app/__init__.py", "platform/backend/app/corpus.py",
+    "III": ["paperIII", "results/hop_ledger.csv", "results/gamma_campaign_samples.csv",
+            "results/local_lipschitz.csv", "data/fetch_kaggle.py", "platform/backend/app/__init__.py", "platform/backend/app/corpus.py",
             "platform/backend/app/results.py", "requirements.txt",
             "LICENSE"],
     "IV": ["paperIV", "results/gamma_campaign_samples.csv", "results/provenance_distribution.csv",
@@ -56,7 +57,7 @@ SUBSETS = {
 # The mother paper's current version: paper/paperD_v<N>.tex, packaged as main.tex.
 PAPER_D = "paperD_v11"
 # Large or irrelevant artefacts left out of the reviewer copy.
-EXCLUDE = [re.compile(p) for p in (r"\.pt$", r"/logs_r/", r"/server_logs/(?!r4c_attempt1_)", r"/__pycache__/",
+EXCLUDE = [re.compile(p) for p in (r"\.pt$", r"/logs_r/", r"/logs_r10/", r"/server_logs/(?!r4c_attempt1_)", r"/__pycache__/",
                                    r"\.pyc$", r"/_smoke", r"/node_modules/", r"\.pdf$",
                                    r"/paperIV/results/logs/",
                                    # internal working notes, superseded for reviewers by README.md

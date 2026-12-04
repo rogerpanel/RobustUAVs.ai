@@ -1,0 +1,23 @@
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Allocator & $r_{\mathrm{cert}}$ & cov.\ ratio & train viol. & exposure [\%] & reassign.\ [\%]\\
+\midrule
+\multicolumn{6}{@{}l}{\emph{$\Delta t=0.5$\,s (2\,Hz), constraint (C)}}\\
+Projection + PPO, as published & $0.491$ {\scriptsize[0.477, 0.509]} & $1.00$ & $0$ ($\le5.2\times10^{-8}$) & $1.66$ & $4.9$ \\
+\quad + proximity tie-break & $0.533$ {\scriptsize[0.523, 0.546]} & $1.00$ & $0$ ($\le5.2\times10^{-8}$) & $1.65$ & $3.8$ \\
+\quad + keep term & $0.498$ {\scriptsize[0.471, 0.526]} & $1.00$ & $0$ ($\le1.7\times10^{-7}$) & $1.56$ & $2.6$ \\
+Masking + PPO, tie-break projection at deployment & $0.542$ {\scriptsize[0.527, 0.566]} & $1.00$ & -- & $1.74$ & $4.1$ \\
+Keep-or-nearest + projection & $0.435$ {\scriptsize[0.395, 0.477]} & $1.00$ & -- & $1.45$ & $2.3$ \\
+\quad + proximity tie-break & $0.499$ {\scriptsize[0.455, 0.543]} & $1.00$ & -- & $1.59$ & $2.7$ \\
+\quad + keep term & $0.390$ {\scriptsize[0.360, 0.440]} & $1.00$ & -- & $1.50$ & $2.0$ \\
+CBBA, feasibility in the bundle & $0.539$ {\scriptsize[0.525, 0.561]} & $1.00$ & -- & $1.67$ & $3.3$ \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{$\Delta t=0.19$\,s (5.3\,Hz), predictive rule of \cref{thm:predict}, $T_{\mathrm a}=\Delta t$}}\\
+Projection + PPO & $0.494$ {\scriptsize[0.477, 0.514]} & $1.00$ & $0$ ($\le1.0\times10^{-7}$) & $0.11$ & $1.9$ \\
+\quad + proximity tie-break & $0.522$ {\scriptsize[0.503, 0.538]} & $1.00$ & $0$ ($\le1.0\times10^{-7}$) & $0.10$ & $1.3$ \\
+Keep-or-nearest + projection & $0.444$ {\scriptsize[0.410, 0.474]} & $1.00$ & -- & $0.10$ & $0.9$ \\
+\quad + proximity tie-break & $0.512$ {\scriptsize[0.497, 0.541]} & $1.00$ & -- & $0.10$ & $0.9$ \\
+CBBA, constraint (C) only & $0.520$ {\scriptsize[0.505, 0.539]} & $1.00$ & -- & $0.66$ & $1.3$ \\
+PPO-Lagrangian, no projection & $0.000$ {\scriptsize[0.000, 0.000]} & $0.00$ & $2{,}421{,}860$ & $0.00$ & $0.0$ \\
+\bottomrule
+\end{tabular}

@@ -87,11 +87,15 @@ does not matter.}
 \begin{itemize}[leftmargin=1.2em,itemsep=0pt,topsep=1pt]
 \item The policy trained with the projection reaches $\nOursCov$ [$\nOursCovLo$,
   $\nOursCovHi$] at a coverage ratio of $\nOursRatio$, over \nNSeeds\ training seeds.
-\item The keep-or-nearest heuristic with the same projection reaches $\nHeurCov$; the
-  two intervals touch but do not overlap.
+\item The keep-or-nearest heuristic with the same projection reaches $\nHeurCov$. Every
+  evaluation uses the same evaluation seeds, so the comparison is paired: the learned
+  policy gains $\nXTOursHeurDiff$ [$\nXTOursHeurLo$, $\nXTOursHeurHi$] (95\% bootstrap CI
+  over training seeds; \nXTOursHeurPos\ of \nXTOursHeurN\ seeds positive; exact Wilcoxon
+  signed-rank $p=\nXTOursHeurP$).
 \item Policies trained with masking, or blind, and projected at deployment do as well
-  ($\nMaskProjCov$, $\nBlindProjCov$), and the deviation penalty makes no measurable
-  difference ($\nNoDevCov$ without it).
+  ($\nMaskProjCov$, $\nBlindProjCov$; paired difference to masking with projection
+  $\nXTOursMaskDiff$ [$\nXTOursMaskLo$, $\nXTOursMaskHi$], $p=\nXTOursMaskP$), and the
+  deviation penalty makes no measurable difference ($\nNoDevCov$ without it).
 \end{itemize}
 Training with the projection therefore yields the zero-violation learning of RQ1 rather
 than a better final policy.
@@ -129,19 +133,22 @@ with \nMLagTrainViol\ violations during learning, and lowering its cost limit to
 remove them. With the projection at deployment, every learned policy in the table executes
 no violation and reaches a coverage ratio of at least $\nProjMinRatio$.
 
-\emph{A classical auction under the same constraint beats every learned allocator.} CBBA
+\emph{A classical auction under the same constraint beats every learned allocator trained
+under \cref{alg:proj} as stated.} CBBA
 with feasibility enforced inside the bundle certifies $\nCbbaCov$ [$\nCbbaCovLo$,
 $\nCbbaCovHi$] of the task value, against $\nOursCov$ [$\nOursCovLo$, $\nOursCovHi$] for the
 best learned policy, with no violation and a coverage ratio of $\nCbbaRatio$. The comparison
 favours the auction in one respect: its consensus phase gives every aircraft the fleet's full
-state at every epoch, while the learned policies act on local observations in one shot. In
-our setting, this information outweighs what learning adds.
+state at every epoch, while the learned policies act on local observations in one shot. Its
+bid also carries a distance cost, which \cref{alg:proj} lacks. The paired difference is
+$\nXTOursCbbaDiff$ [$\nXTOursCbbaLo$, $\nXTOursCbbaHi$] ($p=\nXTOursCbbaP$);
+\cref{sec:rq3d} shows that a proximity tie-break in the projection closes it.
 
 \emph{The result supports the security argument only.} Our guarantees do not
 depend on which allocator proposes: they hold for the auction, for the heuristic, for every
 learned policy and for an adversarially chosen one (A4). The learning study shows that the
 monitor can sit in the training loop at no cost to learning; it does not show that learning
-yields the best allocator, and we make no such claim.
+yields a better allocator than an auction, and we make no such claim.
 
 \begin{table}[t]
 \centering\footnotesize
@@ -159,8 +166,10 @@ evaluation seeds $\times$ 16 fleets; CBBA is deterministic, 3 $\times$ 16). Colu
 \begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=1pt]
 \item \emph{The guarantees scale.} Our layer and masking executed no infeasible assignment
   during training at any size, and our coverage ratio was at least $\nScaleMinRatio$
-  throughout. PPO-Lagrangian executed millions of violations at every size and, from
-  $N=24$ on, converged to idling ($\nScaleTwentyFourLag$ certified coverage).
+  throughout. PPO-Lagrangian executed infeasible assignments on
+  $\nScaleTwelveLagTrainRate$--$\nScaleFortyEightLagTrainRate\%$ of training agent-epochs
+  at every size. It converged to idling at $N=24$ and $N=48$ ($\nScaleTwentyFourLag$
+  certified coverage) and certified $\nScaleNinetySixLag$ at $N=96$.
 \item \emph{Learning does not scale with our budget, and the projection's objective is part
   of the reason.} Certified coverage of the learned policy fell from $\nScaleTwelveOurs$ at
   $N=12$ to $\nScaleFortyEightOurs$ at $N=48$ and $\nScaleNinetySixOurs$ at $N=96$, where
@@ -174,16 +183,13 @@ evaluation seeds $\times$ 16 fleets; CBBA is deterministic, 3 $\times$ 16). Colu
   proposal, and none of the three terms accounts for travel distance. With a weak proposal on
   a large fleet it moves aircraft between equally valued tasks, which preserves every
   guarantee (zero violations, coverage ratio $\nScaleMinRatio$) but leaves aircraft in
-  transit. A keep term in
-  the weights $W$ of \cref{alg:proj} or a distance-aware value is the obvious
-  remedy; we did not evaluate it.
+  transit. \Cref{sec:rq3d} evaluates two remedies in the weights $W$ of \cref{alg:proj}.
 \item \emph{The auction does scale.} CBBA certified $\nScaleTwelveCbba$, $\nScaleTwentyFourCbba$,
   $\nScaleFortyEightCbba$ and $\nScaleNinetySixCbba$ of the task value at the four sizes,
   ahead of keep-or-nearest plus projection ($\nScaleNinetySixHeur$ at $N=96$).
 \end{itemize}
-Our budget per size was 200 updates (150 at $N=96$) on 4 CPU cores, below the 400--600
-updates planned in the artifact's README; larger budgets may narrow the gap to the auction, and the artifact runs them
-unchanged.
+The budget of this comparison was 200 updates per size (150 at $N=96$) on 4 CPU cores;
+\cref{sec:rq3d} repeats it at two to four times that budget.
 
 \begin{table*}[t]
 \centering\footnotesize
@@ -194,6 +200,75 @@ two non-learned allocators; $M=\lceil2N/3\rceil$, arena and jammers scaled with 
 ratio is that of the scaled-prior policy.}
 \label{tab:scale}
 \resizebox{\textwidth}{!}{\input{tab_scale}}
+\end{table*}
+
+\subsection{RQ3 (Continued): Tie-Breaking in the Projection and Larger Budgets}
+\label{sec:rq3d}
+The fleet-size study leaves two explanations for the collapse at $N=96$: too small a
+training budget, or the projection's indifference among assignments of equal cardinality
+and value. We tested both. \Cref{rem:tie} shows that a tie-breaking term changes no
+guarantee; an oracle check of both terms on 12{,}000 random instances found no assignment
+that was infeasible, below maximum cardinality or below maximum value.
+
+\emph{A proximity tie-break closes the gap to the auction; a keep term does not}
+(\cref{tab:r10}, upper block).
+\begin{itemize}[leftmargin=1.2em,itemsep=0pt,topsep=1pt]
+\item With the proximity tie-break in the environment, the learned policy certifies
+  $\nXProxCov$ [$\nXProxLo$, $\nXProxHi$] over \nXProxSeeds\ seeds, with
+  \nXProxTrainViol\ infeasible assignments in training and a coverage ratio of
+  $\nXProxRatio$. The paired gain over \cref{alg:proj} as stated is $\nXTProxOursDiff$
+  [$\nXTProxOursLo$, $\nXTProxOursHi$] ($p=\nXTProxOursP$).
+\item The paired difference to CBBA ($\nCbbaCov$) is $\nXTProxCbbaDiff$
+  [$\nXTProxCbbaLo$, $\nXTProxCbbaHi$] ($p=\nXTProxCbbaP$): the two are no longer
+  distinguishable. The learned policy still gains $\nXTProxHeurDiff$
+  [$\nXTProxHeurLo$, $\nXTProxHeurHi$] ($p=\nXTProxHeurP$) over keep-or-nearest under the
+  same projection ($\nXHeurProxCov$).
+\item A policy trained with masking and projected with the tie-break at deployment reaches
+  $\nXMaskProxCov$, so the placement of the layer during training again does not matter
+  for the final policy.
+\item The keep term leaves the learned policy unchanged ($\nXKeepCov$) and lowers
+  keep-or-nearest to $\nXHeurKeepCov$: holding an aircraft on a task it has not reached
+  blocks a nearer one.
+\end{itemize}
+
+\emph{A larger budget alone does not remove the collapse; the tie-break does}
+(\cref{tab:r10scale}, \cref{fig:scale}). With 400 updates at $N=24$ and 600 at $N\in\{48,96\}$
+and the scaled keep prior, the policy under \cref{alg:proj} as stated certified
+$\nXScaleTwentyFourLong$, $\nXScaleFortyEightLong$ and $\nXScaleNinetySixLong$: four
+times the earlier budget at $N=96$ left aircraft reassigned on
+$\nXScaleNinetySixLongSwitch\%$ of agent-epochs. With the tie-break, the same budgets gave
+$\nXScaleTwentyFourLongProx$, $\nXScaleFortyEightLongProx$ and $\nXScaleNinetySixLongProx$
+[$\nXScaleNinetySixLongProxLo$, $\nXScaleNinetySixLongProxHi$], with reassignments at
+$N=96$ down to $\nXScaleNinetySixLongProxSwitch\%$. No run executed an infeasible assignment
+during training, and the coverage ratio was $\nXScaleMinRatio$ throughout. At $N\ge24$
+the learned policy's intervals overlap those of keep-or-nearest with the tie-break
+($\nXScaleNinetySixHeurProx$ at $N=96$) and of CBBA ($\nScaleNinetySixCbba$), whose
+interquartile mean stays the highest. On large fleets the tie-break therefore accounts for
+most of the coverage, and what learning adds beyond it is within the seed-to-seed spread.
+
+\begin{table*}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{RQ3 and RQ5. Tie-breaking terms of \cref{rem:tie} and the predictive rule at
+$N=12$, $M=8$ (IQM, 95\% stratified-bootstrap CI; 3 evaluation seeds $\times$ 16 fleets per
+training seed; missions of 150\,s). Learned rows: \nXProxSeeds\ training seeds for the
+proximity tie-break, \nXPredSeeds\ for masking and the predictive rows, \nXKeepSeeds\ for
+the keep term and PPO-Lagrangian. Train viol.: executed infeasible assignments over all of
+training, with the 95\% CP bound when none was observed. No projected row executed an
+infeasible assignment in evaluation.}
+\label{tab:r10}
+\input{tab_r10}
+\end{table*}
+
+\begin{table*}[t]
+\centering\footnotesize
+\caption{RQ3, fleet size at larger budgets. Certified coverage (IQM, 95\%
+stratified-bootstrap CI) of the learned policy with the scaled keep prior at the budget of
+\cref{tab:scale} and at the larger budget (updates column), without and with the proximity
+tie-break, and of two non-learned allocators. No learned run executed an infeasible
+assignment in training or evaluation.}
+\label{tab:r10scale}
+\resizebox{\textwidth}{!}{\input{tab_r10scale}}
 \end{table*}
 
 \begin{figure}[t]
@@ -212,11 +287,15 @@ ratio is that of the scaled-prior policy.}
 \addplot[green!50!black, thick, mark=diamond*, mark size=1.6pt, error bars/.cd, y dir=both, y explicit]
   table[x=N, y=rcert, y error plus expr=\thisrow{hi}-\thisrow{rcert}, y error minus expr=\thisrow{rcert}-\thisrow{lo}]{figdata/scale_cbba.dat};
 \addplot[blue!70!black, thick, dotted, mark=o, mark size=1.3pt] table[x=N, y=rcert]{figdata/scale_lagrangian.dat};
-\legend{projection + PPO (ours), ours, scaled keep prior, masking + projection, keep-or-nearest + projection, CBBA (feasible bundles), PPO-Lagrangian}
+\addplot[red!70!black, very thick, densely dotted, mark=star, mark size=2pt, error bars/.cd, y dir=both, y explicit]
+  table[x=N, y=rcert, y error plus expr=\thisrow{hi}-\thisrow{rcert}, y error minus expr=\thisrow{rcert}-\thisrow{lo}]{figdata/scale_ours-kbsprox.dat};
+\addplot[gray, thick, densely dashed, mark=triangle, mark size=1.5pt] table[x=N, y=rcert]{figdata/scale_heuristic_prox.dat};
+\legend{projection + PPO (ours), {ours, scaled keep prior}, masking + projection, keep-or-nearest + projection, CBBA (feasible bundles), PPO-Lagrangian, {ours, tie-break, larger budget}, keep-or-nearest + tie-break}
 \end{axis}
 \end{tikzpicture}
 \caption{RQ3, fleet size. Every method shown except PPO-Lagrangian executes no infeasible
-assignment. At a fixed training budget the learned allocators lose coverage as the fleet
-grows, collapsing at $N=96$ through reassignment churn; the auction does not.}
+assignment. Under \cref{alg:proj} as stated the learned allocators lose coverage as the
+fleet grows, collapsing at $N=96$ through reassignment churn; with the proximity tie-break
+of \cref{rem:tie} (\cref{sec:rq3d}) they do not.}
 \label{fig:scale}
 \end{figure}

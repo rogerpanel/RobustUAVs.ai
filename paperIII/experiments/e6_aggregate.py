@@ -56,8 +56,10 @@ def read(path):
         return list(csv.DictReader(fh))
 
 
-def main(sub="e5_marl"):
+def main(sub="e5_marl", horizon=None):
     cfg = EnvConfig()
+    if horizon:                      # runs at another decision rate (R10: 150 s / dt epochs)
+        cfg.horizon = horizon
     RES = OUT / sub
     suffix = "" if sub == "e5_marl" else f"_{sub}"
     rows = []
@@ -131,4 +133,7 @@ if __name__ == "__main__":
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default="e5_marl")
-    main(ap.parse_args().dir)
+    ap.add_argument("--horizon", type=int, default=None,
+                    help="epochs per evaluation mission if not 300 (e.g. 789 at dt = 0.19 s)")
+    a = ap.parse_args()
+    main(a.dir, a.horizon)

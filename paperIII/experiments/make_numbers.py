@@ -361,7 +361,8 @@ def r1_scale(m):
                  f"${float((ok or o)['cov_ratio_iqm']):.2f}$",
                  cell(b["mask+proj"]) if "mask+proj" in b else "--",
                  cell(h) if h else "--", cell(cb) if cb else "--",
-                 viol_cell(lag, "train") if lag else "--"]
+                 (f"${100 * int(lag['train_violations']) / int(lag['train_agent_steps']):.1f}$"
+                  if lag and lag["train_violations"] not in ("", None) else "--")]
         lines.append(" & ".join(cells) + r" \\")
         nm = names[n]
         m[f"Scale{nm}Ours"] = f(o["r_cert_iqm"], 3)
@@ -391,7 +392,7 @@ def r1_scale(m):
             m[f"Scale{nm}LagTrain"] = tex_int(lag["train_violations"])
     head = ("\\begin{tabular}{@{}rrccccccc@{}}\n\\toprule\n$N$ & seeds & ours, prior $+3$ & "
             "ours, scaled prior & cov.\\ ratio & masking + proj. & keep-or-nearest + proj. & CBBA & "
-            "Lagrangian train viol.\\\\\n\\midrule\n")
+            "Lagrangian train viol.\\ [\\%]\\\\\n\\midrule\n")
     (MS / "tab_scale.tex").write_text(head + "\n".join(lines) + "\n\\bottomrule\n\\end{tabular}\n")
     m["ScaleMinRatio"] = f(min(ratios), 2)
     m["ScaleZeroTrain"] = "yes" if zero_ok else "no"
@@ -668,6 +669,140 @@ def r4c_sitl(m):
     m["RcCovFive"] = f(100 * float(a["coverage_5hz"]), 1); m["RcCovTwo"] = f(100 * float(a["coverage_2hz"]), 1)
 
 
+def r10_revision(m):
+    """R10: proximity tie-break, keep term, predictive rule at 5.3 Hz, larger budgets, paired tests."""
+    def by(name):
+        return {r["method"]: r for r in rd(name)}
+    px, kp = by("e6_main_r10_prox.csv"), by("e6_main_r10_keep.csv")
+    pd_, pp = by("e6_main_r10_pred.csv"), by("e6_main_r10_predprox.csv")
+    base = by("e6_main.csv")
+    if not px:
+        return
+
+    def put(key, r, sw=True):
+        m[f"X{key}Cov"] = f(r["r_cert_iqm"], 3)
+        m[f"X{key}Lo"] = f(r["r_cert_lo"], 3); m[f"X{key}Hi"] = f(r["r_cert_hi"], 3)
+        m[f"X{key}Ratio"] = f(r["cov_ratio_iqm"], 2)
+        m[f"X{key}Exp"] = f(100 * float(r["exposure_iqm"]), 2)
+        m[f"X{key}Switch"] = f(100 * float(r["switches_iqm"]), 1)
+        if r.get("train_violations") not in ("", None):
+            m[f"X{key}TrainViol"] = tex_int(r["train_violations"])
+            m[f"X{key}TrainRate"] = f(100 * int(r["train_violations"]) / int(r["train_agent_steps"]), 2)
+        m[f"X{key}Seeds"] = r["n_train_seeds"]
+
+    m["XOursExp"] = f(100 * float(base["ours"]["exposure_iqm"]), 2)
+    put("Prox", px["ours-prox"]); put("MaskProx", px["mask-prox+proj"])
+    put("HeurProx", px["heuristic+proj"])
+    if kp:
+        put("Keep", kp["ours-keep"]); put("HeurKeep", kp["heuristic+proj"])
+    if pd_:
+        put("Pred", pd_["ours-pred"]); put("HeurPred", pd_["heuristic+proj"])
+        put("CbbaFive", pd_["cbba"]); put("LagFive", pd_["lagrangian-hz5"])
+        m["XPredExpCut"] = f(float(base["ours"]["exposure_iqm"]) / float(pd_["ours-pred"]["exposure_iqm"]), 0)
+    if pp:
+        put("PredProx", pp["ours-predprox"]); put("HeurPredProx", pp["heuristic+proj"])
+
+    def row(label, r, train=True):
+        tv = viol_cell(r, "train") if train else "--"
+        return (f"{label} & {cell(r)} & ${float(r['cov_ratio_iqm']):.2f}$ & {tv} & "
+                f"${100 * float(r['exposure_iqm']):.2f}$ & ${100 * float(r['switches_iqm']):.1f}$ \\\\")
+    L = [r"\multicolumn{6}{@{}l}{\emph{$\Delta t=0.5$\,s (2\,Hz), constraint (C)}}\\",
+         row("Projection + PPO, as published", base["ours"]),
+         row("\\quad + proximity tie-break", px["ours-prox"])]
+    if kp:
+        L.append(row("\\quad + keep term", kp["ours-keep"]))
+    L += [row("Masking + PPO, tie-break projection at deployment", px["mask-prox+proj"], False),
+          row("Keep-or-nearest + projection", base["heuristic+proj"], False),
+          row("\\quad + proximity tie-break", px["heuristic+proj"], False)]
+    if kp:
+        L.append(row("\\quad + keep term", kp["heuristic+proj"], False))
+    L.append(row("CBBA, feasibility in the bundle", base["cbba"], False))
+    if pd_:
+        L += [r"\midrule", r"\multicolumn{6}{@{}l}{\emph{$\Delta t=0.19$\,s (5.3\,Hz), predictive rule of \cref{thm:predict}, $T_{\mathrm a}=\Delta t$}}\\",
+              row("Projection + PPO", pd_["ours-pred"])]
+        if pp:
+            L.append(row("\\quad + proximity tie-break", pp["ours-predprox"]))
+        L.append(row("Keep-or-nearest + projection", pd_["heuristic+proj"], False))
+        if pp:
+            L.append(row("\\quad + proximity tie-break", pp["heuristic+proj"], False))
+        L += [row("CBBA, constraint (C) only", pd_["cbba"], False),
+              row("PPO-Lagrangian, no projection", pd_["lagrangian-hz5"])]
+    head = ("\\begin{tabular}{@{}lccccc@{}}\n\\toprule\nAllocator & $r_{\\mathrm{cert}}$ & cov.\\ ratio & "
+            "train viol. & exposure [\\%] & reassign.\\ [\\%]\\\\\n\\midrule\n")
+    (MS / "tab_r10.tex").write_text(head + "\n".join(L) + "\n\\bottomrule\n\\end{tabular}\n")
+
+    # fleet size at the larger budgets
+    names = {12: "Twelve", 24: "TwentyFour", 48: "FortyEight", 96: "NinetySix"}
+    fig = MS / "figdata"
+    pts = {"ours-kbsprox": [], "heuristic_prox": [], "ours-kbs-long": []}
+    lines, zero_ok, minratio = [], True, 1.0
+    for n in (12, 24, 48, 96):
+        if n == 12:
+            o_old, o_long, o_px, h_px, cb, upd = base["ours"], None, px["ours-prox"], px["heuristic+proj"], base["cbba"], 200
+        else:
+            lg, pxn = by(f"e6_main_r10_N{n}.csv"), by(f"e6_main_r10_N{n}_prox.csv")
+            old = by(f"e6_main_e5_marl_N{n}.csv")
+            if not lg or not pxn:
+                continue
+            o_old, o_long, o_px = old.get("ours-kbs"), lg["ours-kbs"], pxn["ours-kbsprox"]
+            h_px, cb = pxn["heuristic+proj"], pxn["cbba"]
+            upd = {24: 400, 48: 600, 96: 600}[n]
+        nm = names[n]
+        for key, r in (("Long", o_long), ("LongProx", o_px), ("HeurProx", h_px)):
+            if r is None:
+                continue
+            m[f"XScale{nm}{key}"] = f(r["r_cert_iqm"], 3)
+            m[f"XScale{nm}{key}Lo"] = f(r["r_cert_lo"], 3); m[f"XScale{nm}{key}Hi"] = f(r["r_cert_hi"], 3)
+            m[f"XScale{nm}{key}Switch"] = f(100 * float(r["switches_iqm"]), 1)
+            minratio = min(minratio, float(r["cov_ratio_iqm"]))
+            if r.get("train_violations") not in ("", None) and int(r["train_violations"]) > 0:
+                zero_ok = False
+        m[f"XScale{nm}Updates"] = str(upd)
+        pts["ours-kbsprox"].append((n, o_px)); pts["heuristic_prox"].append((n, h_px))
+        pts["ours-kbs-long"].append((n, o_long or o_old))
+        lines.append(" & ".join([str(n), o_px["n_train_seeds"], str(upd),
+                                 cell(o_old) if o_old else "--", cell(o_long) if o_long else "--",
+                                 cell(o_px), cell(h_px), cell(cb)]) + r" \\")
+    for k, v in pts.items():
+        with (fig / f"scale_{k}.dat").open("w") as fh:
+            fh.write("N rcert lo hi ratio\n")
+            for n, r in v:
+                fh.write(f"{n} {r['r_cert_iqm']} {r['r_cert_lo']} {r['r_cert_hi']} {r['cov_ratio_iqm']}\n")
+    head = ("\\begin{tabular}{@{}rrrccccc@{}}\n\\toprule\n$N$ & seeds & updates & ours, budget of \\cref{tab:scale} & "
+            "ours, updates as listed & ours + tie-break, updates as listed & keep-or-nearest + tie-break & CBBA\\\\\n\\midrule\n")
+    (MS / "tab_r10scale.tex").write_text(head + "\n".join(lines) + "\n\\bottomrule\n\\end{tabular}\n")
+    m["XScaleZeroTrain"] = "yes" if zero_ok else "no"
+    m["XScaleMinRatio"] = f(minratio, 2)
+
+    # Lagrangian training violations as a rate, comparable across fleet sizes
+    for n, name in ((12, "e6_main.csv"), (24, "e6_main_e5_marl_N24.csv"),
+                    (48, "e6_main_e5_marl_N48.csv"), (96, "e6_main_e5_marl_N96.csv")):
+        lag = by(name).get("lagrangian")
+        if lag and lag["train_violations"] not in ("", None):
+            m[f"Scale{names[n]}LagTrainRate"] = f(100 * int(lag["train_violations"]) / int(lag["train_agent_steps"]), 1)
+
+    # paired tests
+    keys = {"ours vs keep-or-nearest+projection": "OursHeur", "ours vs CBBA": "OursCbba",
+            "ours vs masking+projection": "OursMask",
+            "ours-prox vs keep-or-nearest+projection (prox)": "ProxHeur",
+            "ours-prox vs CBBA": "ProxCbba", "ours-prox vs ours": "ProxOurs"}
+    for r in rd("r10_stats.csv"):
+        k = keys.get(r["comparison"])
+        if not k:
+            continue
+        d = float(r["mean_diff"])
+        m[f"XT{k}Diff"] = ("+" if d >= 0 else "-") + f(abs(d), 3)
+        m[f"XT{k}Lo"] = f(r["ci_lo"], 3); m[f"XT{k}Hi"] = f(r["ci_hi"], 3)
+        m[f"XT{k}Pos"] = r["n_positive"]; m[f"XT{k}N"] = r["n_train_seeds"]
+        p = float(r["wilcoxon_p"]); m[f"XT{k}P"] = f(p, 3) if p >= 0.001 else "<0.001"
+    g = {r["scope"]: r for r in rd("r10_gamma.csv")}
+    if g:
+        m["XGammaFlights"] = g["flights as units"]["n"]
+        m["XGammaCover"] = f(100 * float(g["all samples"]["covered_fraction_95conf"]), 2)
+        m["XGammaSpoofQ"] = f(g["gps_spoofing"]["q99_m_s"], 3)
+        m["XGammaJamMax"] = f(g["gps_jamming"]["max_m_s"], 3)
+
+
 def extended(m):
     r3_traces(m)
     r4_sitl(m)
@@ -681,6 +816,7 @@ def extended(m):
     r1_scale(m)
     r5_consensus(m)
     r6_vector(m)
+    r10_revision(m)
     try:
         r9_sensitivity(m)
     except FileNotFoundError:

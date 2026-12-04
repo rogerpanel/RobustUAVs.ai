@@ -23,7 +23,7 @@ mirror and the original commit history have been removed and will be restored on
 ## 1. Quick check (about 5 minutes)
 
 Every result in `manuscript/main.tex` is a macro in
-`manuscript/numbers.tex` (456 macros), which `make_numbers.py` writes from the result files,
+`manuscript/numbers.tex` (639 macros), which `make_numbers.py` writes from the result files,
 together with the tables `tab_*.tex` and the plotted points in `manuscript/figdata/`.
 
 ```bash
@@ -49,6 +49,10 @@ intended exception. `e3_latency.py` times the monitor on your machine, so it rew
 the `git checkout` line does, returns the tree to the committed state; an empty `git status` then shows that
 the paper, the result files and the code agree.
 
+On a NumPy version other than ours the ten `manuscript/figdata/curve_*.dat` files can also
+show as modified: their moving averages differ in the last printed digit (about 1e-16), which
+changes neither a plotted curve nor a number in the text.
+
 ## 2. Where each result comes from
 
 Scripts are in `paperIII/experiments/` and result files in `paperIII/results/`.
@@ -71,6 +75,10 @@ Scripts are in `paperIII/experiments/` and result files in `paperIII/results/`.
 | Vector certificates: at N = 12 and dispersion 0.5, 74% of exact eligibility graphs nested and the scalar surrogate lost 0.65 of 8 tasks on average | `r6_vector.py` | `r6_vector.csv` |
 | RQ8, first flight campaign: 0 infeasible assignments over 9,462 aircraft-epochs; the oracle found 89 violations of the premise, 75 of them in 2 reacquisition episodes, peak 13.9 m against ρ_i = 0.96 m | `r4_sitl_fleet.py`, `r4_analysis.py` | `r4_sitl.csv`, `r4_sitl_summary.csv`, `r4_injections.csv`, `r4_soundness.csv`, `r4_soundness_violations.csv`, `r4_px4_events.csv`, `r4_analysis.csv` |
 | RQ8, pre-registered rerun: latch cut the worst excess from 5.2 m to 0.22 m, 70 violations remained (criterion failed); third run with θ_ben = 0.206 s, floor 1.09 m: 0 violations over 374,578 samples and 10 reacquisitions, receiver certificate 53 | `r4_sitl_fleet.py`, `r4b_analysis.py`, `r4b_analysis.py --run r4c` | `r4b_*.csv`, `r4c_*.csv` (incl. `r4c_calibration.csv`, `r4c_calibration_logs.csv`), `r4b_analysis.csv`, `r4c_analysis.csv` |
+| RQ3, tie-breaking terms (N = 12): with a proximity tie-break in the projection weights the learned policy certifies 0.533 [0.523, 0.546] with zero training violations, against 0.539 for CBBA (paired difference −0.004 [−0.018, 0.009], p = 0.77); a keep term gives 0.498 and lowers keep-or-nearest to 0.390 | `e5_marl.py --eps-dist 0.5` / `--eps-prev 0.5` (`run_r10.sh`, block `n12`), `e6_aggregate.py --dir r10_prox`, `r10_stats.py` | `r10_prox/`, `r10_keep/`, `e6_main_r10_prox.csv`, `e6_main_r10_keep.csv`, `r10_stats.csv`, `manuscript/tab_r10.tex` |
+| RQ5, predictive rule with a learning policy (Δt = 0.19 s): zero training violations, certified coverage 0.494 [0.477, 0.514], 0.11% of agent-epochs exposed against 1.66% at 2 Hz; PPO-Lagrangian 2,421,860 training violations | `e5_marl.py --dt 0.19 --predictive` (`run_r10.sh`, block `n12`), `e6_aggregate.py --dir r10_pred --horizon 789` | `r10_pred/`, `r10_predprox/`, `e6_main_r10_pred.csv`, `e6_main_r10_predprox.csv`, `manuscript/tab_r10.tex` |
+| RQ3, fleet size at larger budgets (400 updates at N = 24, 600 at N = 48 and 96): 0.486, 0.444 and 0.032 under the projection as stated; 0.504, 0.483 and 0.443 [0.394, 0.476] with the proximity tie-break; zero training violations throughout | `run_r10.sh` (block `scale`), `e6_aggregate.py --dir r10_N{24,48,96}[_prox]` | `r10_N{24,48,96}/`, `r10_N{24,48,96}_prox/`, `e6_main_r10_N*.csv`, `manuscript/tab_r10scale.tex` |
+| Paired tests and the sample statement behind γ_sup (674 samples from 2 flights) | `r10_stats.py` | `r10_stats.csv`, `r10_gamma.csv` |
 | Sensitivity of the learning study: our layer executed no infeasible assignment in training under any setting, coverage ratio at least 0.99; every PPO-Lagrangian setting at least 1,866,671 | `e5_marl.py` (`run_r_marl.sh` block `r9`) | `r9/`, `e6_main_r9.csv`, `manuscript/tab_r9.tex` |
 
 Every constant of the certificate is listed with its provenance (measured, derived or assumption)
@@ -111,9 +119,15 @@ cd paperIII/experiments
 bash run_marl.sh                 # headline N = 12: 5 methods x seeds 0-4, ~1 h on 2 cores
 PAR=4 bash run_r_marl.sh         # stronger baselines, headline seeds 5-9, fleet size, sensitivity: ~6 h on 4 cores
 PAR=4 bash run_r1_kbs.sh && bash run_r1_kbs24.sh   # scaled keep prior at N = 24, 48, 96: ~1.5 h on 4 cores
+PAR=4 bash run_r10.sh            # tie-breaking terms, predictive rule, larger budgets: ~6 h on 4 cores
 for d in e5_marl_N24 e5_marl_N48 e5_marl_N96 r9; do python3 e6_aggregate.py --dir $d; done
 python3 e6_aggregate.py && python3 export_figdata.py && python3 make_numbers.py
 ```
+
+`run_r10.sh` is resumable in the same way as `run_r_marl.sh`. Its `n12` block was run on a
+4-core cloud container and its `scale` block on the 4-vCPU server of the latency study; `run_all.sh`
+aggregates both (`e6_aggregate.py --dir r10_*`, with `--horizon 789` for the two 5.3 Hz
+directories) and runs the paired tests (`r10_stats.py`).
 
 | Block | Runs | Recorded compute (sum of `wall_s`) |
 |---|---|---|
@@ -124,6 +138,8 @@ python3 e6_aggregate.py && python3 export_figdata.py && python3 make_numbers.py
 | Sensitivity, 3 seeds per value (block `r9`) | 42 | 3.3 CPU-hours |
 | Scaled keep prior (`run_r1_kbs.sh`, `run_r1_kbs24.sh`) | 26 | 5.5 CPU-hours |
 | Replay of measured traces (`run_server_paperIII.sh r3`) | 12 | 0.9 CPU-hours |
+| Tie-breaking terms and predictive rule at N = 12 (`run_r10.sh`, block `n12`) | 31 | 2.6 CPU-hours |
+| Fleet size at larger budgets, with and without the tie-break (`run_r10.sh`, block `scale`) | 26 | 17.7 CPU-hours, of which 13.1 at N = 96 |
 
 `run_r_marl.sh` is resumable: it skips any job whose `*_eval.csv` already exists, so on the
 committed tree it trains nothing and only re-runs the cheap N = 12 references. To retrain a
@@ -198,25 +214,14 @@ The code is set up for the following extensions. Each writes its results next to
 ones, and where a run replaces a committed result file, `make_numbers.py` carries the new values
 into the paper without any edit to the text.
 
-- **Larger learning budgets.** The fleet-size study refers to budgets of 400 updates for
-  N ≤ 24 and 600 for N ≥ 48. `run_r_marl.sh` reads its budget from the environment (`UPDATES`
-  for N ≤ 48, `UPDATES_N96` for N = 96) and trains every size whose results are absent, so these
-  budgets run with the committed code (from `paperIII/experiments/`):
-
-  ```bash
-  mv ../results/e5_marl_N24 ../results/e5_marl_N24_u200
-  UPDATES=400 BLOCKS=r1 PAR=4 bash run_r_marl.sh
-  mv ../results/e5_marl_N48 ../results/e5_marl_N48_u200 && mv ../results/e5_marl_N96 ../results/e5_marl_N96_u150
-  UPDATES=600 UPDATES_N96=600 BLOCKS=r1 PAR=4 bash run_r_marl.sh
-  ```
-
-  At the recorded run times this is about 40 CPU-hours, most of it at N = 96. The scaled-prior
-  scripts carry their budget in their command lines (`--updates`).
-- **A keep term in the projection.** `certcmdp.combinatorics.lexicographic_projection` already
-  takes the previous assignment and a weight `eps_prev`, added to the agreement level of the
-  weights W without disturbing the lexicographic order; the environment calls it with
-  `eps_prev=0.0` (`certcmdp/env.py`), the setting of every reported run. A positive value is the
-  keep term the paper names as the remedy for reassignment churn at large N.
+- **Other tie-breaking terms.** `certcmdp.combinatorics.lexicographic_projection` takes a keep
+  weight `eps_prev` and an arbitrary bounded matrix `tie` at the third level of the weights W;
+  cardinality and value stay lexicographically first whatever is passed (Remark "Tie-breaking
+  terms" of the paper). `e5_marl.py --eps-prev` and `--eps-dist` expose the two terms the paper
+  evaluates; a travel-time or battery term is a new `tie` matrix in `certcmdp/env.py`.
+- **Other rates and look-ahead horizons.** `e5_marl.py --dt <s> --predictive` trains and
+  evaluates under the predictive rule of Theorem 3 with T_a = Δt at any decision rate (missions
+  stay 150 s); aggregate with `e6_aggregate.py --dir <dir> --horizon <150/dt>`.
 - **Embedded latency.** `python3 e3_latency.py --board pi5` (or `orin_nano`) runs the latency
   study unchanged on a companion computer and writes `results/e3_latency_<board>.csv`.
 - **Further learners.** New learners plug into the `METHODS` table of `e5_marl.py` and share the
@@ -240,8 +245,9 @@ paperIII/experiments/      certcmdp/ (certificate.py, combinatorics.py, env.py, 
                            e5_marl.py, e6_aggregate.py, r3_extract_traces.py, r4_sitl_fleet.py,
                            r4_analysis.py, r4b_analysis.py, r5_consensus.py, r6_vector.py,
                            export_figdata.py, make_numbers.py, run_all.sh, run_marl.sh,
-                           run_r_marl.sh, run_r1_kbs.sh, run_r1_kbs24.sh, run_server_paperIII.sh
-paperIII/results/          result files (CSV); e5_marl*/ and r9/ hold the learning runs;
+                           run_r_marl.sh, run_r1_kbs.sh, run_r1_kbs24.sh, run_r10.sh, r10_stats.py,
+                           run_server_paperIII.sh
+paperIII/results/          result files (CSV); e5_marl*/, r9/ and r10_*/ hold the learning runs;
                            server_logs/ holds the driver, soundness and server logs
 paperIII/manuscript/       main.tex (IEEEtran), sec_results_marl.tex, fig_framework.tex, refs.bib;
                            numbers.tex, tab_*.tex and figdata/ are generated

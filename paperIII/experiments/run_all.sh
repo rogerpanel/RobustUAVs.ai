@@ -16,5 +16,11 @@ python3 export_figdata.py
 python3 r4_analysis.py > /dev/null || echo "no R4 SITL results yet"   # RQ8, from the committed SITL run
 python3 r4b_analysis.py > /dev/null || echo "no R4b results yet"     # RQ8, pre-registered test (R4B_PROTOCOL.md)
 python3 r4b_analysis.py --run r4c > /dev/null || echo "no R4c results yet"   # RQ8, pre-registered test (R4C_PROTOCOL.md)
+# R10 (tie-breaking terms, predictive rule at 5.3 Hz, larger budgets): aggregate the committed runs
+for d in r10_prox r10_keep r10_N24 r10_N24_prox r10_N48 r10_N48_prox r10_N96 r10_N96_prox; do
+  [ -d ../results/$d ] && python3 e6_aggregate.py --dir $d > /dev/null; done
+for d in r10_pred r10_predprox; do
+  [ -d ../results/$d ] && python3 e6_aggregate.py --dir $d --horizon 789 > /dev/null; done
+python3 r10_stats.py > /dev/null
 python3 make_numbers.py
 echo "Paper III results regenerated (results/, manuscript/figdata/, manuscript/numbers.tex)"
