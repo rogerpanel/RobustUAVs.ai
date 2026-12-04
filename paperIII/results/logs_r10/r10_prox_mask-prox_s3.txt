@@ -1,0 +1,2 @@
+mask-prox 3 {'update': 25, 'env_steps': 60000, 'r_cert': 0.1862, 'r_nom': 0.189, 'viol': 0.0, 'exposure': 0.0069, 'switches': 0.0452, 'cov_ratio': 0.596, 'cum_violations': 0, 'lambda': 0.0, 'wall_s': 34.3065, 'N': 12}
+mask-prox 3 {'update': 50, 'env_steps': 120000, 'r_cert': 0.4495, 'r_nom': 0.4546, 'viol': 0.0, 'exposure': 0.0056, 'switches': 0.0335, 'cov_ratio': 0.6365, 'cum_violations': 0, 'lambda': 0.0, 'wall_s': 70.8121, 'N': 12}

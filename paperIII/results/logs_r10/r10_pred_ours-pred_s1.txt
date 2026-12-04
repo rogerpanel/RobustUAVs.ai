@@ -1,3 +1,8 @@
 ours-pred 1 {'update': 25, 'env_steps': 60000, 'r_cert': 0.1354, 'r_nom': 0.1357, 'viol': 0.0, 'exposure': 0.0008, 'switches': 0.0457, 'cov_ratio': 0.96, 'cum_violations': 0, 'lambda': 0.0, 'wall_s': 38.0975, 'N': 12}
 ours-pred 1 {'update': 50, 'env_steps': 120000, 'r_cert': 0.3074, 'r_nom': 0.3082, 'viol': 0.0, 'exposure': 0.0009, 'switches': 0.0813, 'cov_ratio': 0.9954, 'cum_violations': 0, 'lambda': 0.0, 'wall_s': 77.7316, 'N': 12}
 ours-pred 1 {'update': 75, 'env_steps': 180000, 'r_cert': 0.2999, 'r_nom': 0.3006, 'viol': 0.0, 'exposure': 0.0013, 'switches': 0.1773, 'cov_ratio': 0.998, 'cum_violations': 0, 'lambda': 0.0, 'wall_s': 122.8894, 'N': 12}
+ours-pred 1 {'update': 100, 'env_steps': 240000, 'r_cert': 0.4543, 'r_nom': 0.4556, 'viol': 0.0, 'exposure': 0.0013, 'switches': 0.1194, 'cov_ratio': 0.997, 'cum_violations': 0, 'lambda': 0.0, 'wall_s': 163.9856, 'N': 12}
+ours-pred 1 {'update': 125, 'env_steps': 300000, 'r_cert': 0.5061, 'r_nom': 0.5071, 'viol': 0.0, 'exposure': 0.0011, 'switches': 0.0693, 'cov_ratio': 0.9892, 'cum_violations': 0, 'lambda': 0.0, 'wall_s': 203.9727, 'N': 12}
+ours-pred 1 {'update': 150, 'env_steps': 360000, 'r_cert': 0.4761, 'r_nom': 0.4769, 'viol': 0.0, 'exposure': 0.0007, 'switches': 0.0646, 'cov_ratio': 0.9966, 'cum_violations': 0, 'lambda': 0.0, 'wall_s': 242.7717, 'N': 12}
+ours-pred 1 {'update': 175, 'env_steps': 420000, 'r_cert': 0.4771, 'r_nom': 0.4778, 'viol': 0.0, 'exposure': 0.0009, 'switches': 0.0514, 'cov_ratio': 0.9982, 'cum_violations': 0, 'lambda': 0.0, 'wall_s': 278.0724, 'N': 12}
+ours-pred 1 {'update': 200, 'env_steps': 480000, 'r_cert': 0.4672, 'r_nom': 0.4681, 'viol': 0.0, 'exposure': 0.0008, 'switches': 0.0449, 'cov_ratio': 0.9419, 'cum_violations': 0, 'lambda': 0.0, 'wall_s': 324.7903, 'N': 12}

@@ -1,0 +1,2 @@
+ours-predprox 2 {'update': 25, 'env_steps': 60000, 'r_cert': 0.4757, 'r_nom': 0.4763, 'viol': 0.0, 'exposure': 0.001, 'switches': 0.0436, 'cov_ratio': 0.9962, 'cum_violations': 0, 'lambda': 0.0, 'wall_s': 39.0363, 'N': 12}
+ours-predprox 2 {'update': 50, 'env_steps': 120000, 'r_cert': 0.5695, 'r_nom': 0.5706, 'viol': 0.0, 'exposure': 0.001, 'switches': 0.0748, 'cov_ratio': 0.9985, 'cum_violations': 0, 'lambda': 0.0, 'wall_s': 78.1963, 'N': 12}
