@@ -1,0 +1,3 @@
+mask-prox 1 {'update': 25, 'env_steps': 60000, 'r_cert': 0.2525, 'r_nom': 0.2564, 'viol': 0.0, 'exposure': 0.008, 'switches': 0.0526, 'cov_ratio': 0.598, 'cum_violations': 0, 'lambda': 0.0, 'wall_s': 37.4122, 'N': 12}
+mask-prox 1 {'update': 50, 'env_steps': 120000, 'r_cert': 0.472, 'r_nom': 0.4778, 'viol': 0.0, 'exposure': 0.0063, 'switches': 0.0692, 'cov_ratio': 0.657, 'cum_violations': 0, 'lambda': 0.0, 'wall_s': 72.2404, 'N': 12}
+mask-prox 1 {'update': 75, 'env_steps': 180000, 'r_cert': 0.3247, 'r_nom': 0.3288, 'viol': 0.0, 'exposure': 0.0084, 'switches': 0.0703, 'cov_ratio': 0.694, 'cum_violations': 0, 'lambda': 0.0, 'wall_s': 115.4521, 'N': 12}
