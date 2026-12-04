@@ -1,0 +1,285 @@
+\section{Derivation of the Certificate}
+\label{app:cert}
+We derive the tube~\eqref{eq:rho} from three premises. Let $\dot x=F(x,u)$ be the closed
+loop of one aircraft with navigation input $u$, and let $e(t)$ be the deviation between the
+trajectory under the delayed input $u+\delta u$ and the nominal one.
+\begin{enumerate}[leftmargin=1.6em,itemsep=0pt,topsep=2pt,label=(P\arabic*)]
+\item $F$ is $L$-Lipschitz in state and input on the operating region.
+\item The estimator re-anchors on an uncorrupted update at least once every $T_c$, which
+  leaves $e=0$ net of its nominal estimation error.
+\item Navigation input of staleness $\Delta$ perturbs the input by at most
+  $\|\delta u\|\le\gamma_{\sup}\Delta$.
+\end{enumerate}
+Fix a window between two re-anchoring instants, measure time from the first, and let
+$\bar\Delta$ be the largest staleness on the window. From (P1) and (P3),
+$\tfrac{d^+}{dt}\|e\|\le\|\dot e\|\le L\|e\|+L\gamma_{\sup}\bar\Delta$, with $e(0)=0$ by (P2).
+The comparison function $r(t)=\gamma_{\sup}\bar\Delta\,(e^{Lt}-1)$ solves
+$\dot r=Lr+L\gamma_{\sup}\bar\Delta$ with $r(0)=0$, so by Gr\"onwall's
+inequality~\cite{gronwall1919} $\|e(t)\|\le r(t)$ on the window, and for $t\le T_c$
+\[
+\|e(t)\|\;\le\;\gamma_{\sup}\bar\Delta\,(e^{LT_c}-1)\;\le\;e^{LT_c}\gamma_{\sup}\bar\Delta .
+\]
+(P2) restores $e=0$ at the next re-anchoring, so the bound holds on every window.
+Equation~\eqref{eq:rho} evaluates it at the current staleness $\Delta_i(t)$. The two agree
+while staleness does not decrease within a window, as during dead reckoning and at an
+upward jump. They differ when staleness drops inside a window, that is, when a fix returns:
+the bound still depends on the window's largest staleness, while a certificate computed
+from the receiver's fix age falls at once. This is the reacquisition failure that
+\cref{sec:rq8} measures, and holding $\rho_i$ at its earlier value until the estimator has
+fused the fix, as the rule of \cref{sec:rq8} does, is consistent with the derivation.
+The constants $L$, $T_c$ and $\gamma_{\sup}$ are those of \cref{tab:constants}; (P1)--(P3)
+are the content of \cref{as:sound}(a).
+
+\section{Proofs}
+\label{app:proofs}
+% =====================================================================
+\begin{proof}[Proof of \cref{lem:ore}]
+Ore's theorem~\cite{ore1955} gives the maximum matching size in a bipartite graph as
+$M-\max_{S\subseteq\T}(|S|-|N(S)|)$. In a nested graph, the neighbourhood of a task set $S$
+equals the neighbourhood of its least demanding member, say task $(k)$. Hence
+$|N(S)|=n_{k}$, while $|S|\le k$ with equality for $S=\{(1),\dots,(k)\}$. The maximum over
+$S$ is therefore attained on prefixes and equals \eqref{eq:deficiency}. The count profile
+needs one sort of $\rho$ and one of $\alpha$, plus $M$ binary searches.
+
+For the greedy rule, process tasks in ascending $\alpha$. When task $(k)$ is reached, every
+still-free eligible aircraft is also eligible for every later task, so the choice among them
+does not affect later feasibility. Let $u_k$ be the number of tasks among the first $k$
+that the greedy assigns. A failure at $(k)$ means that all $n_k$ eligible aircraft are already
+used, so $u_{k-1}=n_k$ and $u_k=n_k$. Let $k^\star$ be the last failure. Then
+$u_{k^\star}=n_{k^\star}$, and every later task succeeds. The number of failures is
+$k^\star-n_{k^\star}+(\text{later failures}=0)=k^\star-n_{k^\star}\le d$. It is also at least
+$d$, since no matching beats \eqref{eq:deficiency}. Hence the greedy is maximum.
+\end{proof}
+
+\begin{proof}[Proof of \cref{lem:margin}]
+Removing a set $R$ of $b$ aircraft lowers $n_k$ by
+$|R\cap\{i:\rho_i\le\alpha_{(k)}\}|\le\min(b,n_k)$. Removing the $b$ smallest-$\rho$
+aircraft attains this bound for every $k$ simultaneously, because the prefix sets are nested
+by $\rho$; it leaves $(n_k-b)^+$. By \cref{lem:ore}, coverage therefore stays full after
+every removal of $b$ aircraft iff $k\le n_k-b$ for all $k$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{prop:collapse}]
+After removal of the $b$ smallest-$\rho$ aircraft, the profile becomes $(n_k-b)^+$ for every
+$k$ simultaneously. Any other set of $b$ removals lowers each $n_k$ by at most $\min(b,n_k)$.
+Apply \cref{lem:ore}.
+\end{proof}
+
+\begin{proof}[Proof of \cref{prop:graded}]
+\emph{Bound.} Fix $k$. A degraded aircraft leaves the $k$-th prefix only if
+$\rho_i\le\alpha_{(k)}<\rho_i+\epsilon$. Aircraft with $\rho_i+\epsilon\le\alpha_{(k)}$ stay whatever
+happens. Hence the degraded profile satisfies $n'_k\ge\max\{n_k-b,n_k^{(\epsilon)}\}$, and
+\cref{lem:ore} gives \eqref{eq:graded}.
+
+\emph{Attainment.} Let $k^\star$ maximise the outer maximum in \eqref{eq:graded}. The band
+$\{i:\alpha_{(k^\star)}-\epsilon<\rho_i\le\alpha_{(k^\star)}\}$ has $n_{k^\star}-n_{k^\star}^{(\epsilon)}$
+members. If $b$ does not exceed that number, degrade any $b$ of them, so
+$n'_{k^\star}=n_{k^\star}-b$. Otherwise degrade all of them and any further aircraft, so
+$n'_{k^\star}=n_{k^\star}^{(\epsilon)}$. In both cases
+$n'_{k^\star}=\max\{n_{k^\star}-b,n_{k^\star}^{(\epsilon)}\}$, and \cref{lem:ore} gives
+$d'\ge(k^\star-n'_{k^\star})^+$, which equals the deficiency in \eqref{eq:graded}.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:proj}]
+(i)~$\Proj$ returns a matching of $E$, and with zero bands $E$ is exactly $G(t_k)$. This
+holds whatever the proposal, hence for every $\theta$, at every epoch.
+
+(ii)~Every edge of $E$ carries weight at least $B$. The value and agreement terms of a whole
+matching total at most $M(c_v\max v+1)<B$. A maximum-weight matching therefore first
+maximises the number of matched pairs, which is $M-d$ by \cref{lem:ore}. For value, the
+task sets of maximum matchings are the bases of a transversal matroid~\cite{edmonds1965transversal}.
+If the task set of a maximum-weight matching $\sigma$ did not have maximum value, the basis
+exchange property would give a basis with one task replaced and value larger by
+$v_j-v_{j'}\ge\min\Delta v$. Re-matching it changes agreement by at most
+$\min(N,M)\le N$. The weight would then grow by at least $c_v\min\Delta v-N=1>0$,
+contradicting maximality. Among maximum-value maximum matchings, the agreement term is all
+that remains.
+
+(iii)~$\Proj$ is a deterministic function of $(a,s)$ when $s$ contains $\sigma^-$. If the
+threat process is Markov in $s$, the environment with $\Proj$ inside it is therefore an MDP
+over proposals with kernel $P_\Proj$. The likelihood-ratio gradient is unbiased for any
+differentiable stochastic policy, including decentralised policies on partial observations,
+because it differentiates only the policy's log-probabilities. Since $\Proj$ takes finitely many values, it is piecewise constant
+in any continuous relaxation of $a$, so its derivative vanishes almost everywhere.
+
+The greedy variant inherits (i) and the cardinality part of (ii) from \cref{lem:ore}.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:hyst}]
+A forced release of task $j$ by aircraft $i$ at time $t''$ is preceded by an acquisition of
+$j$ at some $t'<t''$, unless $j$ was held at time 0, which happens at most once. At $t'$,
+$\rho_i(t')\le(1-\eta)\alpha_j-h$. At $t''$, $\rho_i(t'')>\alpha_j$. The increase on
+$[t',t'']$ therefore exceeds $\eta\alpha_j+h\ge\eta\alpha_{(1)}+h$. Holding intervals of
+one aircraft are disjoint, so their increases add up to at most $\TVp_i$.
+
+For coverage, every edge of the nested graph built from $\tilde\rho$ is an acquisition edge
+of $E$. It is also a keep edge whenever $\ell_{\mathrm{keep}}\le\ell_{\mathrm{acq}}+h$,
+since then $\rho_i+\ell_{\mathrm{acq}}\le(1-\eta)\alpha_j-h$ implies
+$\rho_i+\ell_{\mathrm{keep}}\le\alpha_j$. Hence $E$ contains that nested graph, and its
+maximum matching is at least $M-d(\tilde\rho)$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:predict}]
+Let $(i,j)$ be executed at $t_k$. If $j$ was kept, $\rho_i(t_k)+\Lrho\Delta t\le\alpha_j$.
+If $j$ was acquired, $\rho_i(t_k)+\Lrho T_{\mathrm{a}}\le\alpha_j$ with
+$T_{\mathrm{a}}\ge\Delta t$. Without an upward jump,
+$\rho_i(t)\le\rho_i(t_k)+\Lrho(t-t_k)$, which proves (i) on $[t_k,t_{k+1})$ and (ii) on
+$[t_k,t_k+T_{\mathrm{a}}]$. For the rate condition, keeping requires $\rho+\Lrho\Delta t\le\alpha$,
+and acquiring requires $\rho+\Lrho T_{\mathrm{a}}\le\alpha$, which is stronger.
+\end{proof}
+
+\begin{proof}[Proof of \cref{prop:liars}]
+Each misreport moves each $n_k$ by at most one, so $f$ misreports move each term of
+\eqref{eq:deficiency}, and hence their maximum, by at most $f$. $\Proj$ is feasible with respect to the reported
+values, and for honest aircraft the reported value is the true one.
+\end{proof}
+
+\begin{proof}[Proof of \cref{prop:lift}]
+With alert limits in classes, the prefix conditions of \cref{lem:ore} bind only at class
+boundaries, so $d=0$ iff $\sum_{\ell'\le\ell}C_{\ell'}\ge m_\ell$ for all $\ell$, where
+$C_\ell$ counts aircraft of class $\ell$. Under O1--O2, $C\sim\mathrm{Multinomial}(N,q)$.
+Sequential binomial splitting gives a dynamic programme over the cumulative count with
+$O(N)$ states and $O(N)$ transitions per class.
+\end{proof}
+
+% =====================================================================
+\section{Vector Certificates}
+\label{app:vector}
+% =====================================================================
+We gave each aircraft horizontal and
+vertical protection levels, with the vertical-to-horizontal ratio lognormal around 1.5, and
+each task horizontal and vertical alert limits. With a fixed vertical-to-horizontal scale
+$c>0$, the scalar surrogate
+$\max(\rho_h,\rho_v/c)$ against $\min(\alpha_h,\alpha_v/c)$ is sound: over \nVecInst\
+instances per cell it never admitted an infeasible pair, and its closed-form worst case
+always bounded the brute force. It is conservative. At $N=12$ and dispersion 0.5, only
+\nVecNestedTwelve\% of exact eligibility graphs were still nested, and the surrogate lost
+\nVecLostTwelve\ of 8 tasks on average (some loss in \nVecLossFracTwelve\% of instances). At
+$N=20$ and dispersion 1, \nVecNestedTwenty\% were nested and it lost \nVecLostTwenty\ tasks
+on average, up to \nVecLostTwentyMax. The exact worst case after three collapses, by brute
+force, took \nVecBruteEight\,ms at $N=8$ and \nVecBruteTwenty\,ms at $N=20$, against at most
+\nVecClosed\,ms for the closed form. With perfectly correlated levels the loss was
+\nVecSigZeroLost.
+
+% =====================================================================
+\section{Closed-Loop Flight: Run Details}
+\label{app:sitl}
+% =====================================================================
+\emph{First flight campaign.} Besides the reacquisition episodes, \nRfFloorViol\ violations exceed the benign floor $\rho_0=\Lrho\,\theta_{\mathrm{ben}}=\nRhoFloor$\,m by at most \nRfFloorExcessCm\,cm on \nRfFloorVeh\ aircraft: the simulator's receiver noise is slightly larger than the measured $\theta_{\mathrm{ben}}$. Three caveats apply. Spoofing was not exercised: the simulator rejected both
+injections of falsified fixes. One aircraft entered PX4's own GNSS failsafe after its \nRfStaleMax\,s
+outage, landed and disarmed. The driver does not read arming state, so it kept that aircraft
+on a 20\,m task for \nRfGroundHeld\ epochs, with no violation but lower coverage. In the
+\nRfNegEpochs\ epochs that contained an injection call, a timestamp taken before the call
+understated staleness by up to \nRfNegMax\,s; none produced a violation, and the released driver takes
+the timestamp after the call.
+
+\emph{Pre-registered rerun.} The protocol (rule, outage schedule, outcomes) was committed
+before the flight and is released with the artifact. Over \nRbSamples\ logged samples and
+\nRbReacq\ reacquisitions, the monitor executed \nRbExecViol\ infeasible assignments, and
+certified coverage was \nRbCovFive\% at 5\,Hz and \nRbCovTwo\% at 2\,Hz. One aircraft lost GNSS
+shortly after take-off, before its scheduled outage, for a reason the log does not show; its
+certificate grew without bound and it held \nRbNoFixHeld\ tasks, so its outage yielded no
+reacquisition. Both certificates also show \nRbFloorViol\ benign-floor exceedances of at most
+\nRbFloorExcessCm\,cm away from any reacquisition, the same calibration effect as in the first
+campaign. No
+aircraft was grounded, and no negative staleness occurred.
+
+\emph{Pre-registered third run.} The protocol fixed the calibration rule (benign samples:
+fresh fix, more than 10\,s after any reacquisition; $\theta_{\mathrm{ben}}$ the largest benign residual, no
+margin), the latch, a third outage schedule and the zero-violation criterion over all samples.
+The calibration was computed once, before any flight of the third run, and committed. A first attempt
+aborted before flight when PX4 denied arming one aircraft; it collected no data and is released
+with the artifact, and the repeat added arming retries and reused the committed calibration.
+Over the repeat, the monitor executed \nRcExecViol\ infeasible assignments, certified coverage
+was \nRcCovFive\% at 5\,Hz and \nRcCovTwo\% at 2\,Hz, every aircraft kept GNSS outside its
+scheduled outage, and the receiver certificate's \nRcReceiver\ violations fell in
+\nRcRecvEpisodes\ episodes on one aircraft. Spoofing was again not exercised.
+
+% =====================================================================
+\section{Constants and Provenance}
+\label{app:constants}
+% =====================================================================
+\Cref{tab:constants} lists every constant of the certificate process with its provenance.
+
+\begin{table}[h]
+\centering\footnotesize
+\caption{Constants. ``Measured'': computed from a released capture; ``derived'': arithmetic
+on measured values; ``assumption'': stated and swept.}
+\label{tab:constants}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+Quantity & Value & Provenance & Source\\
+\midrule
+$\gamma_{\sup}$ & $\nGammaSup$\,m/s & measured & 674 GNSS jamming/spoofing samples~\cite{whelan2020uavattack}\\
+$L$ & $\nLloc$ & measured & local Lipschitz estimate\\
+$e^{LT_c}$, $T_c=1$\,s & $\nExpl$ & derived & --\\
+$\Lrho=e^{LT_c}\gamma_{\sup}$ & $\nKappa$\,m/s & derived & --\\
+$\theta_{\mathrm{ben}}$ (benign residual max) & $\nThetaBen$\,s & measured & \nNBenign\ benign hops\\
+undetected residual (median / max) & $\nHiddenMed$ / $\nHiddenMax$\,s & measured & \nNHidden\ undetected hops\\
+$\rho_0$ (benign floor) & $\nRhoFloor$\,m & derived & --\\
+two-hop jump (median) & $\nJumpMed$\,m & derived & --\\
+alert limits & $\{2,5,10,20\}$\,m & assumption & corridor half-widths (\cref{sec:cert})\\
+onset rates, durations & see code & assumption & swept\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Hyperparameters}
+\label{app:hyper}
+PPO with clip $0.2$, discount $0.995$, generalised advantage estimation with parameter $0.95$,
+Adam with learning rate $3\times10^{-4}$, 4 epochs of 4 minibatches, entropy coefficient
+$0.003$ and gradient-norm clip $0.5$. Actor and critic each have two hidden layers of 128 tanh
+units. The actor's keep logit is initialised at $+3$, so that an untrained allocator mostly
+keeps its tasks; all methods share this prior. For PPO-Lagrangian, the dual step is $1.0$
+per update and the limit is $0.005$ violations per agent-epoch.
+Deviation penalty: $\lambda_{\mathrm{dev}}=0.05$. A run takes about 5 minutes on one CPU core.
+
+\section{Sensitivity of the Learning Study}
+\label{app:sens}
+\Cref{tab:r9} varies one knob at a time around the headline configuration ($N=12$, three
+training seeds per value; the default of each knob is the headline run restricted to the same
+seeds). Our layer executed no infeasible assignment during training under any setting
+(largest count \nSensOursMaxTrainViol), with a coverage ratio of at least \nSensOursMinRatio;
+its certified coverage changed markedly only with the threat rates, from roughly 0.54 at half the
+default rates to 0.42 at twice. No PPO-Lagrangian setting avoided violations during learning
+(at least \nSensLagMinTrainViol\ per setting). A loose cost limit or a small dual step
+gains coverage at the cost of violations, and a tight one reduces violations by idling.
+
+\begin{table}[h]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{Sensitivity of the learning study. IQM certified coverage with 95\% stratified-bootstrap CI,
+coverage ratio, and executed infeasible assignments over all of training.}
+\label{tab:r9}
+\resizebox{\columnwidth}{!}{\input{tab_r9}}
+\end{table}
+
+\section{Acronyms}
+\label{app:acronyms}
+{\footnotesize
+\begin{tabular}{@{}ll@{}}
+CBF & control barrier function\\
+CI & confidence interval\\
+CMDP & constrained Markov decision process\\
+CP & Clopper--Pearson\\
+CPO & constrained policy optimisation\\
+EASA & European Union Aviation Safety Agency\\
+GNSS & global navigation satellite system\\
+GPS & Global Positioning System\\
+IQM & interquartile mean\\
+MACPO & multi-agent CPO\\
+MAPPO & multi-agent PPO\\
+MARL & multi-agent reinforcement learning\\
+MDP & Markov decision process\\
+PID & proportional--integral--derivative\\
+PPO & proximal policy optimisation\\
+RL & reinforcement learning\\
+RQ & research question\\
+SE & safeguard in environment\\
+SITL & software in the loop\\
+SORA & Specific Operations Risk Assessment\\
+UAV & unmanned aerial vehicle\\
+W-MSR & weighted mean-subsequence-reduced\\
+\end{tabular}}
+

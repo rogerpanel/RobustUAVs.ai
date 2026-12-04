@@ -1,0 +1,61 @@
+\subsection{RQ8: Certificate Soundness in Closed-Loop Flight}
+\label{sec:rq8}
+\Cref{thm:proj} is exact under \cref{as:sound}(a). Open-loop evaluation cannot test that
+premise, as it has no ground truth for the position error, but a closed-loop simulation
+can. We flew \nRfVeh\ PX4 quadrotors (v1.14.3, software in the loop with
+its built-in physics) in offboard control, with the projection layer allocating at 5 and
+2\,Hz for \nRfRun\,s each. A driver computed $\rho_i$ as a deployed allocator would, from the
+fix status the receiver reports over MAVLink, and we cut GNSS \nRfLoss\ times for
+\nRfStaleMin--\nRfStaleMax\,s. PX4 logs both its position estimate and the simulator's true
+position, so we checked \cref{as:sound}(a) at every one of \nRfSamples\ logged samples.
+
+\emph{Monitor behaviour in the first flight campaign.} Over \nRfEpochs\ aircraft-epochs
+(\nRfHeld\ with a task held), it executed \nRfExecViol\ infeasible assignments. Each outage raised $\rho_i$ at $\Lrho$, the
+projection released the aircraft's task, and it reassigned it when the fix returned. Certified
+coverage was \nRfCovFive\% at 5\,Hz and \nRfCovTwo\% at 2\,Hz.
+
+\emph{Failure of the premise at reacquisition.} The oracle found \nRfViol\
+violations of \cref{as:sound}(a). \nRfTransViol\ of them form \nRfEpisodes\ episodes, all
+within \nRfSpanOne\,s after a fix returned; the other \nRfFloorViol\ are centimetre-scale floor
+exceedances (\cref{app:sitl}). In the worst, the estimate was \nRfPeakErr\,m from the true
+position at the instant the fix came back, while $\rho_i$ had already dropped to
+\nRfRhoAtPeak\,m. The error took \nRfFirstBlock\,s to fall back under $\rho_i$. The cause is a
+mismatch between two clocks. Receiver staleness resets the moment a fix arrives, but the
+estimator fuses that fix gradually, so for a short window the certificate certifies a
+position the estimate has not yet reached. During the outage itself the bound held, and the
+error never approached the envelope of at least \nRfEnvelope\,m to which $\rho_i$ had grown.
+
+\emph{Adversarial relevance.} Open-loop evaluation cannot reveal this failure, and an
+adversary can exploit it. The jammer of A1 chooses when a fix returns, and thereby when
+the window opens. An aircraft that has drifted for tens of seconds becomes eligible for a
+2\,m task at the instant its error is largest. We did not mount this timing attack, although
+nothing in the monitor prevents it. The remedy is therefore a rule for the monitor's input,
+and the theorem is unaffected.
+
+\emph{Estimator-sourced staleness and the pre-registered rerun.} The design rule measures
+staleness at the estimator rather than the receiver, holding $\rho_i$ at its
+pre-reacquisition value until the estimator has fused the fix. We implemented the rule as a
+latch and released it once the estimate agreed with the fix to within the floor on three
+consecutive fixes, using on-board signals only. The pre-registered rerun, with rule, fresh
+outage schedule and zero-violation criterion committed before the flight, failed that
+criterion by centimetres. The receiver certificate failed again (excess \nRbRecvExcess\,m),
+and the latch cut the worst excess to \nRbLatExcess\,m, but \nRbPrimary\ violations remained
+\nRbLatSinceMin--\nRbLatSinceMax\,s after release. The release test inherits the floor's
+calibration, and the floor's $\theta_{\mathrm{ben}}$ had been taken from the relay-hop residuals
+rather than from the simulated receiver's fix age.
+
+\emph{Test of the two-part rule.} A sound certificate therefore needs staleness from the
+estimator and a benign floor calibrated for the receiver in use; a third pre-registered run
+tested both. The floor was recalibrated by the definition of \cref{sec:cert}, the largest
+benign residual, on the \nRcCalLogs\ logs of the two earlier runs only
+($\theta_{\mathrm{ben}}=\nRcTheta$\,s, floor \nRcFloor\,m), and the outages were moved again.
+The receiver certificate failed \nRcReceiver\ times within a second of a fix returning
+(excess up to \nRcRecvExcess\,m), so the test was informative. The two-part rule passed, with
+\nRcPrimary\ violations of the latched certificate over \nRcSamples\ samples and \nRcReacq\
+reacquisitions, at the cost of a raised $\rho_i$ in \nRcLatchEpochs\ of \nRcEpochs\ epochs.
+With one simulator, six aircraft and one run, the result establishes the rule as
+sufficient on these flights only. The measured-trace replay of \cref{sec:rq6}
+already measures staleness at the estimator, so its results stand.
+
+Run details and caveats are in \cref{app:sitl}.
+

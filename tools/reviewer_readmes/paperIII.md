@@ -23,7 +23,7 @@ mirror) and the original commit history are not part of it.
 
 ## 1. Quick check (about 5 minutes)
 
-Every result in `manuscript/main.tex` is a macro in
+Every result in the manuscript (article and supplement) is a macro in
 `manuscript/numbers.tex` (639 macros), which `make_numbers.py` writes from the result files,
 together with the tables `tab_*.tex` and the plotted points in `manuscript/figdata/`.
 
@@ -250,8 +250,12 @@ paperIII/experiments/      certcmdp/ (certificate.py, combinatorics.py, env.py, 
                            run_server_paperIII.sh
 paperIII/results/          result files (CSV); e5_marl*/, r9/ and r10_*/ hold the learning runs;
                            server_logs/ holds the driver, soundness and server logs
-paperIII/manuscript/       main.tex (IEEEtran, journal mode), sec_results_marl.tex, fig_framework.tex, refs.bib;
-                           numbers.tex, tab_*.tex and figdata/ are generated
+paperIII/manuscript/       main.tex (the article); supplement.tex (supplementary material: the full
+                           technical report with all proofs and studies), built first because the
+                           article cites its sections (latexmkrc); both share preamble.tex, body.tex,
+                           sec_*.tex, float_*.tex, appendix_body.tex, fig_*.tex and refs.bib;
+                           numbers.tex, tab_*.tex and figdata/ are generated. Where only main.tex
+                           is present it is the full paper.
 paperIII/R4B_PROTOCOL.md   pre-registration of the rerun of the flight experiment
 paperIII/R4C_PROTOCOL.md   pre-registration of the third flight run
 results/                   shared measured inputs of the certificate (hop ledger, γ samples,

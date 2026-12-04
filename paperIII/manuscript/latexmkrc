@@ -1,0 +1,8 @@
+# The article (main.tex) cites sections of the supplement through xr-hyper, so
+# supplement.aux must exist first. On Overleaf this file makes that happen.
+add_cus_dep('tex', 'aux', 0, 'makeexternaldocument');
+sub makeexternaldocument {
+    if ($root_filename ne $_[0]) {
+        system("latexmk -cd -pdf -interaction=nonstopmode \"$_[0]\"");
+    }
+}

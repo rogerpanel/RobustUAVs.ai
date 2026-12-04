@@ -1,0 +1,21 @@
+% =====================================================================
+\section*{Ethical Considerations}
+This work involves no human subjects and no personal data. The measured inputs are public
+flight logs of test UAVs~\cite{whelan2020uavattack}, used under its licence, and the
+relay-hop residuals of a deterministic detector replay, released with the code. UAV swarms are dual-use, and a method that
+keeps a fleet operating under jamming could serve military ends. Our contribution is an assurance mechanism that
+withholds tasks from aircraft that cannot be trusted with them and quantifies how much of a
+mission an attacker can deny; it adds no capability to cause harm. The one attack-relevant
+observation beyond published work, the reacquisition window of \cref{sec:rq8}, follows from
+standard estimator behaviour, and we report it together with the rule that closes it.
+
+\section*{Data and Code Availability}
+Code, data and the scripts that regenerate every number, table and figure of this article
+from the released data are available at \artifacturl; every result in the text is a macro
+generated from a result file.
+
+\section*{Acknowledgment}
+The author used Claude (Anthropic), a generative AI assistant, to help implement and run the
+experimental code and to edit the text of this article. The author reviewed and verified
+the code, the results and the text, and takes full responsibility for the content.
+

@@ -191,8 +191,8 @@ def manuscript_files(ms: Path):
     for p in sorted(ms.rglob("*")):
         if p.is_dir() or p.suffix in BUILD_JUNK or p.name.endswith(".synctex.gz"):
             continue
-        if p.name == "main.pdf":
-            continue
+        if p.suffix == ".pdf" and p.with_suffix(".tex").exists():
+            continue                      # a built document, not a figure
         yield p
 
 
@@ -267,7 +267,28 @@ def _paperD_manuscript(src: Path, dst: Path):
         todo += re.findall(r"\\input\{figures/([^}]+)\}", f.read_text())
 
 
-def overleaf(paper: str, src: Path, work: Path, named: bool = False) -> Path:
+# A paper may carry a second, double-blind conference version next to the journal one:
+# main_<variant>.tex. Packaging that variant keeps only its own sources: the conference file
+# becomes main.tex and the named journal files are dropped.
+VARIANT_DROP = ("main.tex", "supplement.tex", "main_full_ieee.tex", "ethics.tex", "latexmkrc")
+
+
+def apply_variant(ms: Path, variant: str | None):
+    if not variant:
+        return
+    conf = ms / f"main_{variant}.tex"
+    if not conf.exists():
+        raise SystemExit(f"no {conf.name} in {ms}")
+    for n in VARIANT_DROP:
+        (ms / n).unlink(missing_ok=True)
+    for q in ms.glob("main_*.tex"):
+        if q != conf:
+            q.unlink()
+    conf.rename(ms / "main.tex")
+
+
+def overleaf(paper: str, src: Path, work: Path, named: bool = False,
+             variant: str | None = None, deny: str | None = None) -> Path:
     if paper == "D":
         ms = work / "paperD_manuscript"
         _paperD_manuscript(src, ms)
@@ -280,10 +301,23 @@ def overleaf(paper: str, src: Path, work: Path, named: bool = False) -> Path:
         q = proj / p.relative_to(ms)
         q.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(p, q)
+    apply_variant(proj, variant)
+    extra = ""
+    if (proj / "supplement.tex").exists():
+        extra = ("\nDocuments in this project (all share preamble.tex, body.tex, sec_*.tex,\n"
+                 "appendix_body.tex):\n"
+                 "  main.tex            the journal article (short); cites the supplement by\n"
+                 "                      section number through xr-hyper, so supplement.tex is\n"
+                 "                      compiled first (latexmkrc does this on Overleaf)\n"
+                 "  supplement.tex      supplementary material: the full technical report\n"
+                 "  main_full_ieee.tex  the same full report as a stand-alone article\n"
+                 "  main_asiaccs.tex    double-blind full-length conference version (acmart)\n"
+                 "To build another document on Overleaf: Menu -> Main document.\n")
     (proj / "README.txt").write_text(
         "Upload this zip to Overleaf (New Project -> Upload Project). Main file: main.tex;\n"
         "compiler: pdfLaTeX; TeX Live 2022 or newer. numbers.tex, tab_*.tex and figdata/ are\n"
-        "machine-generated from the artifact's result files: regenerate them, never edit them.\n")
+        "machine-generated from the artifact's result files: regenerate them, never edit them.\n"
+        + extra)
     for rel, n, line in anonymise.verify(proj):
         # the Overleaf project is the authors' own copy; what reviewers see is the PDF
         print(f"[Paper {paper}] note (source only, checked in the PDF below): {rel}:{n}: {line[:70]}")
@@ -298,20 +332,24 @@ def overleaf(paper: str, src: Path, work: Path, named: bool = False) -> Path:
     # --named: a single-blind submission with its author block and an AI-use acknowledgment;
     # infrastructure identifiers are still refused.
     rx = re.compile(r"rogerpanel|rogernickanaedevha|Anaedevha|robustuavs|robustidps|10\.34740"
-                    r"|MEPhI|Padova" + ("" if named else "|Claude"), re.I)
+                    r"|MEPhI|Padova" + ("" if named else "|Claude") + (f"|{deny}" if deny else ""),
+                    re.I)
     txt = _drop_third_person_cites(paper, txt)
     leaks = rx.findall(txt + meta)
     if leaks:
         raise SystemExit(f"identifier visible in the Paper {paper} PDF: {sorted(set(leaks))}")
     print(f"[Paper {paper}] PDF text and metadata: no identifier")
-    if (test / "main.pdf").exists():
-        shutil.copy2(test / "main.pdf", DIST / f"paper{paper}_main.pdf")
-    out = DIST / f"paper{paper}_overleaf.zip"
+    tag = f"paper{paper}" + (f"_{variant}" if variant else "")
+    for doc in ("main", "supplement"):
+        if (test / f"{doc}.pdf").exists():
+            shutil.copy2(test / f"{doc}.pdf", DIST / f"{tag}_{doc}.pdf")
+    out = DIST / f"{tag}_overleaf.zip"
     zip_dir(proj, out)
     return out
 
 
-def reviewer(paper: str, src: Path, work: Path) -> Path:
+def reviewer(paper: str, src: Path, work: Path, variant: str | None = None,
+             deny: str | None = None) -> Path:
     anon = work / "anon_full"
     if not anon.exists():
         subprocess.run([sys.executable, str(REPO / "tools" / "anonymise.py"), "--src", str(src),
@@ -332,6 +370,8 @@ def reviewer(paper: str, src: Path, work: Path) -> Path:
             shutil.copy2(p, q)
     if paper == "D":
         _paperD_manuscript(anon, out_dir / "paper")
+    if variant:
+        apply_variant(out_dir / f"paper{paper}" / "manuscript", variant)
     readme = REPO / "tools" / "reviewer_readmes" / f"paper{paper}.md"
     if readme.exists():
         (out_dir / "README.md").write_text(readme.read_text())
@@ -340,10 +380,15 @@ def reviewer(paper: str, src: Path, work: Path) -> Path:
     else:
         (out_dir / "REVIEWERS.md").write_text(REVIEWERS[paper])
     hits = anonymise.verify(out_dir)
+    if deny:
+        rx = re.compile(deny, re.I)
+        for q in out_dir.rglob("*"):
+            if q.is_file() and rx.search(q.read_text(errors="ignore")):
+                hits.append((q.relative_to(out_dir).as_posix(), 0, "--deny pattern"))
     if hits:
         raise SystemExit(f"identifier survives in reviewer artifact: {hits[:5]}")
     anonymise.init_git(out_dir)
-    out = DIST / f"paper{paper}_reviewer.zip"
+    out = DIST / (f"paper{paper}" + (f"_{variant}" if variant else "") + "_reviewer.zip")
     zip_dir(out_dir, out, prefix=f"paper{paper}-artifact")
     n = sum(1 for _ in out_dir.rglob("*") if _.is_file())
     print(f"[Paper {paper}] reviewer artifact: {n} files, identifier scan clean")
@@ -357,14 +402,19 @@ def main() -> int:
     ap.add_argument("--skip-reviewer", action="store_true")
     ap.add_argument("--named", action="store_true",
                     help="single-blind submission: allow the AI-use acknowledgment in the PDF")
+    ap.add_argument("--variant", default=None,
+                    help="package the double-blind conference version main_<variant>.tex")
+    ap.add_argument("--deny", default=None,
+                    help="extra regex that must not appear in the PDF or the artifact "
+                         "(e.g. the author's surname for a double-blind variant)")
     a = ap.parse_args()
     DIST.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as td:
         work = Path(td)
         src = tree_from_ref(a.ref, work / "src") if a.ref else REPO
-        print("wrote", overleaf(a.paper, src, work, a.named))
+        print("wrote", overleaf(a.paper, src, work, a.named, a.variant, a.deny))
         if not a.skip_reviewer:
-            print("wrote", reviewer(a.paper, src, work))
+            print("wrote", reviewer(a.paper, src, work, a.variant, a.deny))
     return 0
 
 

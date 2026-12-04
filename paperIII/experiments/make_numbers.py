@@ -768,7 +768,7 @@ def r10_revision(m):
             fh.write("N rcert lo hi ratio\n")
             for n, r in v:
                 fh.write(f"{n} {r['r_cert_iqm']} {r['r_cert_lo']} {r['r_cert_hi']} {r['cov_ratio_iqm']}\n")
-    head = ("\\begin{tabular}{@{}rrrccccc@{}}\n\\toprule\n$N$ & seeds & updates & ours, budget of \\cref{tab:scale} & "
+    head = ("\\begin{tabular}{@{}rrrccccc@{}}\n\\toprule\n$N$ & seeds & updates & ours, earlier budget & "
             "ours, updates as listed & ours + tie-break, updates as listed & keep-or-nearest + tie-break & CBBA\\\\\n\\midrule\n")
     (MS / "tab_r10scale.tex").write_text(head + "\n".join(lines) + "\n\\bottomrule\n\\end{tabular}\n")
     m["XScaleZeroTrain"] = "yes" if zero_ok else "no"

@@ -1,0 +1,40 @@
+\subsection{RQ7: Byzantine Aircraft and Decentralised Agreement}
+\label{sec:rq7}
+\Cref{tab:r5} runs the two-phase protocol with up to two liars.
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=1pt]
+\item \emph{Integrity holds unconditionally.} Across every mesh, liar strategy and relay
+  behaviour, honest aircraft executed \nCnsHonestViol\ violations; all \nCnsLiarViol\
+  violations were committed by liars, as \cref{prop:liars} states.
+\item \emph{The monitor's error is bounded by $f$ when reports get through.} When liars
+  forward the reports they relay, the agreed deficiency never departs from the truth by
+  more than $f$, on every mesh. Whenever W-MSR reached agreement, the error was within $f$.
+\item \emph{Equivocation needs a robust mesh.} On the complete graph (robustness
+  \nCnsRobFull) W-MSR agreed in every instance within \nCnsFullRoundsMax\ rounds. The
+  platform's ring-plus-chords meshes have median robustness \nCnsRobRing,
+  \nCnsRobFour\ and \nCnsRobSix\ at the three densities; with two equivocating liars they
+  agreed in only \nCnsEqRingFTwo\%, \nCnsEqFourFTwo\% and \nCnsEqSixFTwo\% of instances.
+  This is the failure that the theory predicts, since these graphs are not $(2f+1)$-robust.
+\item \emph{Dropping is outside \cref{prop:liars}.} When liars also drop the reports they
+  relay, sparse meshes lose honest reports (\nCnsDropLost\% of instances on the ring with
+  $f=\nCnsDropF$), and the deficiency error reaches \nCnsDropDev, twice the bound. Integrity
+  is unaffected, because the monitor only under-assigns, whereas availability suffers.
+\end{itemize}
+The design consequence is that a fleet that must tolerate $f$ compromised aircraft needs a
+mesh whose robustness is at least $2f+1$; the closed-form monitor makes the counts on which
+the mesh agrees cheap to check.
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\caption{RQ7. Two-phase agreement with $f$ Byzantine aircraft ($N=12$, \nCnsInst\ instances
+per liar strategy and relay behaviour). Rob.: median robustness of the sampled meshes;
+agreed, equiv.: W-MSR agreement with equivocating liars; $\max|\Delta d|$: worst error in
+the agreed deficiency over all liar strategies, when liars forward or drop relayed reports.}
+\label{tab:r5}
+\resizebox{\columnwidth}{!}{\input{tab_r5}}
+\end{table}
+
+\paragraph*{Vector certificates (\cref{rem:frontier})} The scalar surrogate
+$\max(\rho_h,\rho_v/c)$, with a fixed vertical-to-horizontal scale $c$, stays sound for horizontal and vertical protection levels but loses
+tasks once eligibility stops being nested (\cref{app:vector}).
+

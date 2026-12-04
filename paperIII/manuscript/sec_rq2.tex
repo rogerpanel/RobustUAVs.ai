@@ -1,0 +1,38 @@
+\subsection{RQ2: Coverage under Certificate Degradation}
+\label{sec:rq2}
+\Cref{fig:degradation} shows fleets observed at a random instant of an operation, with
+heterogeneous certificates drawn from the stationary certificate process. Under binary
+collapse (left), the exact worst case of \cref{prop:collapse} lies well above the generic
+bound. At $\phi=0.3$ ($b=\nCollB$ of 12 aircraft), the fleet still certifies $\nCollWorst$
+tasks against the worst adversary and $\nCollRand$ under random collapse, whereas the
+generic bound guarantees only $\nCollGeneric$. Under graded degradation of 1\,s of dead reckoning (right),
+\cref{prop:graded} coincided with the brute-force worst case in $\nGradTight\%$ of instances,
+with $\nGradViol$ violations of the bound.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.3cm},
+  width=0.46\textwidth, height=4.2cm, xlabel={fraction degraded $\phi$},
+  ymin=0, grid=major, grid style={black!10},
+  tick label style={font=\scriptsize}, label style={font=\small},
+  legend style={font=\scriptsize, at={(0.5,-0.3)}, anchor=north, legend columns=2, draw=none}]
+\nextgroupplot[ylabel={certified tasks (of 8)}, ymax=8.6, ytick={0,2,4,6,8}, title={\small binary collapse ($\rho\to\infty$)}]
+\addplot[black, dashed, thick] table[x=phi,y=nominal]{figdata/collapse.dat};
+\addplot[blue!70!black, thick, mark=*, mark size=1.2pt] table[x=phi,y=random]{figdata/collapse.dat};
+\addplot[red!70!black, thick, mark=square*, mark size=1.2pt] table[x=phi,y=worst]{figdata/collapse.dat};
+\addplot[gray, thick, dotted] table[x=phi,y=generic]{figdata/collapse.dat};
+\legend{no degradation, random collapse, worst case (Prop.~\ref{prop:collapse}), generic $M-d-b$}
+\nextgroupplot[ymax=6.6, ytick={0,2,4,6}, ylabel={certified tasks (of 6)}, title={\small graded, 1\,s dead reckoning}]
+\addplot[blue!70!black, thick, mark=*, mark size=1.2pt] table[x=phi,y=random]{figdata/graded_tau1p0.dat};
+\addplot[red!70!black, thick, mark=square*, mark size=1.2pt] table[x=phi,y=worst]{figdata/graded_tau1p0.dat};
+\addplot[orange!80!black, thick, dashed, mark=triangle*, mark size=1.4pt] table[x=phi,y=bound]{figdata/graded_tau1p0.dat};
+\legend{random subset, brute-force worst, bound \eqref{eq:graded}}
+\end{groupplot}
+\end{tikzpicture}
+\caption{RQ2. Coverage as a fraction $\phi$ of the fleet degrades. Left: $N=12$, $M=8$, 400
+fleets per point. Right: $N=10$, $M=6$, 150 fleets per point with exhaustive worst case; the
+bound of \cref{prop:graded} lies on the worst case throughout.}
+\label{fig:degradation}
+\end{figure*}
+

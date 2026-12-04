@@ -1,0 +1,60 @@
+\subsection{RQ5: Behaviour between Decision Epochs}
+\label{sec:rq5}
+\Cref{tab:predict} runs the projection with keep-or-nearest proposals, isolating the
+allocation layer. At $\Delta t=0.5$\,s, the standard rule leaves $\nExpStd\%$ of agent-epochs
+exposed, $\nExpNoJStd$ of them without any certificate jump. The predictive rule of
+\cref{thm:predict} cuts exposure by $\nExpCut\times$ and leaves $\nExpNoJPdt$ exposures
+without a jump. In our simulator the drift between jumps equals $\Lrho$ exactly and $\rho$ is
+constant between epochs, so this zero is a sanity check of the implementation rather than
+evidence about flight. The rule also costs coverage, $\nCovStd\to\nCovPdt$, because at
+2\,Hz the 2\,m tasks become unholdable. Releasing early without predicting acquisitions
+(``release only'') is worse: aircraft acquire, release and reacquire, and coverage drops to
+$\nCovRel$. At $\Delta t=0.19$\,s (5.3\,Hz), just inside the rate of \cref{thm:predict}, the
+predictive rule costs little: coverage is $\nCovPdtFive$ against $\nCovStdFive$. Exposure
+falls by $\nExpCutFive\times$, and every remaining exposure is again caused by a jump.
+
+Hysteresis was much less effective:
+\begin{itemize}[leftmargin=1.2em,itemsep=0pt,topsep=1pt]
+\item the bound of \cref{thm:hyst} held for $\nHystHolds\%$ of aircraft;
+\item a band of $\eta=0.5$ reduced reassignments from $\nHystSwZero\%$ to $\nHystSwHalf\%$ of
+  agent-epochs, at a coverage cost of $\nHystCovZero\to\nHystCovHalf$.
+\end{itemize}
+The reason is that the certificate moves in steps of $\Lrho\Delta t\approx2.6$\,m, which
+already exceed the bands of the demanding tasks. Hysteresis targets the chattering of
+smooth certificates, and this one moves in steps.
+
+\emph{The rule holds with a learning policy.} The learning study of
+\cref{sec:rq1,sec:rq3} runs at 2\,Hz under constraint (C) alone, below the rate of
+\cref{thm:predict}, and leaves $\nXOursExp\%$ of agent-epochs exposed between
+decisions. We therefore retrained the policy at $\Delta t=0.19$\,s with the predictive rule
+in the environment (\cref{tab:r10}, lower block; \nXPredSeeds\ seeds). It executed
+\nXPredTrainViol\ infeasible assignments during training, certified $\nXPredCov$
+[$\nXPredLo$, $\nXPredHi$] against $\nOursCov$ at 2\,Hz, and left $\nXPredExp\%$ of
+agent-epochs exposed, about $\nXPredExpCut\times$ fewer. PPO-Lagrangian at the same rate
+executed \nXLagFiveTrainViol\ infeasible assignments ($\nXLagFiveTrainRate\%$) and then
+stopped serving tasks.
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{RQ5. Projection rules between decision epochs (16 fleets $\times$ 4 seeds,
+150\,s missions; $T_{\mathrm{a}}$: look-ahead horizon of \cref{thm:predict}). Exposure: holders feasible at an epoch but not before the next. ``No jump'':
+exposures with no upward certificate jump in the interval.}
+\label{tab:predict}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Rule & $\Delta t$ & $\rcert$ & cov.\ ratio & exposure [\%] & exposures w/o jump\\
+\midrule
+standard (C) only & 0.5\,s & $\nCovStd$ & $\nRatioStd$ & $\nExpStd$ & $\nExpNoJStd$\\
+predictive release only & 0.5\,s & $\nCovRel$ & $\nRatioRel$ & $\nExpRel$ & $\nExpNoJRel$\\
+predictive, $T_{\mathrm{a}}=\Delta t$ & 0.5\,s & $\nCovPdt$ & $\nRatioPdt$ & $\nExpPdt$ & $\nExpNoJPdt$\\
+predictive, $T_{\mathrm{a}}=1$\,s & 0.5\,s & $\nCovPone$ & $\nRatioPone$ & $\nExpPone$ & $\nExpNoJPone$\\
+predictive, $T_{\mathrm{a}}=2$\,s & 0.5\,s & $\nCovPtwo$ & $\nRatioPtwo$ & $\nExpPtwo$ & $\nExpNoJPtwo$\\
+\midrule
+standard (C) only & 0.19\,s & $\nCovStdFive$ & $\nRatioStdFive$ & $\nExpStdFive$ & $\nExpNoJStdFive$\\
+predictive, $T_{\mathrm{a}}=\Delta t$ & 0.19\,s & $\nCovPdtFive$ & $\nRatioPdtFive$ & $\nExpPdtFive$ & $\nExpNoJPdtFive$\\
+\bottomrule
+\end{tabular}}
+\end{table}
+

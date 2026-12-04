@@ -1,0 +1,135 @@
+% =====================================================================
+%  Certificates as Constraints -- full-length conference version
+%  (ACM sigconf, anonymous; AsiaCCS: 12 pages of body, then bibliography and
+%  well-marked appendices). Shares body.tex, sec_*.tex, appendix_body.tex,
+%  numbers.tex and the generated tables with the journal article's supplement.
+%  \moved{...} lists the results subsections that go to the appendix here.
+% =====================================================================
+\documentclass[sigconf,anonymous,nonacm]{acmart}
+\newif\ifacm\acmtrue
+\input{preamble}
+\settopmatter{printacmref=false,printfolios=true}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\pagestyle{plain}
+
+% results subsections moved to the appendix in this version
+\makeatletter
+\newcommand{\moved}[1]{\@for\x:=#1\do{\expandafter\gdef\csname moved@\x\endcsname{}}}
+\renewcommand{\secinput}[1]{\@ifundefined{moved@#1}{\input{sec_#1}}{}}
+\renewcommand{\floatinput}[1]{\@ifundefined{moved@#1}{\input{float_#1}}{}}
+\makeatother
+\moved{rq2,rq4,rq5,rq6,rq7,tab_r2,tab_scale}
+\renewcommand{\movedsummary}{\subsection{Further Results: RQ2 and RQ4--RQ7}
+\label{sec:further}
+Five studies are reported in full in \cref{app:more}; we state their findings here.
+
+\emph{Coverage under degradation (RQ2, \cref{sec:rq2}).} With $b=\nCollB$ of 12
+certificates collapsed, the fleet still certifies $\nCollWorst$ of 8 tasks against the worst
+adversary and $\nCollRand$ under random collapse, where the generic bound guarantees
+$\nCollGeneric$. \Cref{prop:graded} coincided with the brute-force worst case in
+$\nGradTight\%$ of instances, with $\nGradViol$ violations of the bound.
+
+\emph{Scalability (RQ4, \cref{sec:rq4}).} The closed-form monitor takes
+$\nLatCFThousand$\,ms at $N=1000$ and $\nLatCFHundredK$\,ms at $N=10^5$ on a
+\nLatThreads-vCPU server. The exact projection takes $\nLatHunTwelve$\,ms for 12 aircraft
+and $\nLatHunTwoK$\,ms at $N=2000$, within the $\nDtMax$\,s epoch of \cref{thm:predict};
+beyond that range the greedy nested projection ($\nLatGNPHundredK$\,ms at $N=10^5$) retains
+the cardinality guarantee.
+
+\emph{Between decision epochs (RQ5, \cref{sec:rq5}).} With heuristic proposals at
+$\Delta t=0.5$\,s the predictive rule of \cref{thm:predict} cuts exposure by
+$\nExpCut\times$ and leaves $\nExpNoJPdt$ exposures without a certificate jump, at a
+coverage cost of $\nCovStd\to\nCovPdt$; at $\Delta t=0.19$\,s the cost is
+$\nCovStdFive\to\nCovPdtFive$. A policy retrained at that rate with the rule in the
+environment executed \nXPredTrainViol\ infeasible assignments, certified $\nXPredCov$
+[$\nXPredLo$, $\nXPredHi$] and left $\nXPredExp\%$ of agent-epochs exposed against
+$\nXOursExp\%$ at 2\,Hz (\cref{tab:r10}), where PPO-Lagrangian executed
+\nXLagFiveTrainViol. Hysteresis was much less effective.
+
+\emph{Population lift (RQ6, \cref{sec:rq6}).} Under independent degradation the lift of
+\cref{prop:lift} is accurate: $\Prob(d=0)$ is $\nLiftIndFullPred$ predicted against
+$\nLiftIndFullSim$ simulated. Under common-cause jamming the independent model predicts the
+loss of six or more of the eight tasks $\nLiftSpSixPred\%$ of the time against
+$\nLiftSpSixSim\%$ simulated, $\nLiftUnder\times$ too low, and $\nTrLiftUnder\times$ too
+low when onsets are replayed from \nTrFlights\ measured flight logs. Obligation O1 must be
+evidenced by spatial separation or a common-cause analysis rather than assumed.
+
+\emph{Byzantine aircraft (RQ7, \cref{sec:rq7}).} Across every mesh, liar strategy and
+relay behaviour, honest aircraft executed \nCnsHonestViol\ violations and misreporting
+aircraft \nCnsLiarViol, as \cref{prop:liars} states. W-MSR agreed in every instance on the
+complete graph, but with two equivocating liars in only \nCnsEqRingFTwo\%,
+\nCnsEqFourFTwo\% and \nCnsEqSixFTwo\% of instances on ring-plus-chords meshes that are
+not $(2f+1)$-robust. Integrity is unconditional; agreement needs the mesh.
+}
+
+\begin{document}
+\title{Certificates as Constraints: A Certified Reference Monitor for Learned Task
+Allocation in UAV Swarms under Navigation Attacks}
+\author{Anonymous Author(s)}
+\affiliation{\institution{Anonymous Institution}\country{}}
+
+\begin{abstract}
+Jamming, stale relayed corrections and misreporting aircraft degrade the navigation of a
+drone fleet, and a time-varying certificate can bound each aircraft's position error. When a
+learned and possibly adversarial policy allocates tasks, an aircraft may hold a task only
+while its certified error is within the task's alert limit. We place a certified projection layer between the policy and the
+fleet. For every policy and every adversarial certificate trajectory, it executes no unsafe
+assignment and covers as many tasks as possible. Because eligibility is nested, coverage,
+tolerated certificate collapses and the worst case under degraded aircraft have exact
+near-linear-time monitors, which a brute-force oracle confirms. A predictive rule fixes the allocator rate at
+\nRateMin\,Hz, and misreporting aircraft shift coverage by at most their number. Fleet
+sizing that assumes independence understates the risk of losing six or more of eight tasks
+under common-cause jamming by a factor of \nLiftUnder. With up to 96 learning aircraft the
+monitor executes no unsafe assignment, where constrained reinforcement-learning baselines
+execute millions. With a proximity tie-break in its weights, the learned allocator matches
+a classical auction at 12 aircraft and certifies \nXScaleNinetySixLongProx\ of the task
+value at 96, where it otherwise collapses. Software-in-the-loop PX4 flights exposed one
+failure of the premise, a \nRfPeakErr\,m estimator lag at GNSS reacquisition; measuring
+staleness at the estimator and recalibrating the benign floor removed it. The monitor can
+therefore sit beneath any allocator without trusting the policy.
+\end{abstract}
+
+\keywords{UAV swarms, GNSS jamming, reference monitor, runtime assurance, safe multi-agent
+reinforcement learning, task allocation, Byzantine resilience}
+\maketitle
+
+\input{body}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs}
+
+\appendix
+\crefalias{section}{appendix}
+\section{Open Science}
+Code, data and the scripts that regenerate every number, table and figure of this paper
+from the released data are provided as an anonymised artifact with the submission; every
+result in the text is a macro generated from a result file. The artifact contains the
+projection layer and its monitors, the brute-force oracle, the simulator, all learning
+runs, the flight driver with its ground-truth oracle, the pre-registration protocols of the
+two flight reruns and every result file. A generative AI assistant was used to help
+implement the experimental code and to edit the text; the authors verified the code, the
+results and the text.
+
+\section{Ethical Considerations}
+This work involves no human subjects and no personal data. The measured inputs are public
+flight logs of test UAVs~\cite{whelan2020uavattack}, used under its licence, and the
+relay-hop residuals of a deterministic detector replay, released with the code. UAV swarms are dual-use, and a method that
+keeps a fleet operating under jamming could serve military ends. Our contribution is an assurance mechanism that
+withholds tasks from aircraft that cannot be trusted with them and quantifies how much of a
+mission an attacker can deny; it adds no capability to cause harm. The one attack-relevant
+observation beyond published work, the reacquisition window of \cref{sec:rq8}, follows from
+standard estimator behaviour, and we report it together with the rule that closes it.
+
+\section{Additional Results}
+\label{app:more}
+\input{float_tab_r2}
+\input{float_tab_scale}
+\input{sec_rq2}
+\input{sec_rq4}
+\input{sec_rq5}
+\input{sec_rq6}
+\input{sec_rq7}
+
+\input{appendix_body}
+
+\end{document}
