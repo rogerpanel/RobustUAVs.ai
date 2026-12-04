@@ -269,7 +269,11 @@ def make_env_cfg(a):
     s = a.threat_scale
     tp = replace(tp, jam_rate=tp.jam_rate * s, relay_rate=tp.relay_rate * s,
                  fault_rate=tp.fault_rate * s)
-    return EnvConfig(N=N, M=M, L=L, n_jammers=J, threat=tp, process=a.process)
+    la = KAPPA * a.dt if a.predictive else 0.0     # T_a = dt: l_acq = l_keep = L_rho * dt
+    return EnvConfig(N=N, M=M, L=L, n_jammers=J, threat=tp, process=a.process,
+                     dt=a.dt, horizon=int(round(150.0 / a.dt)),
+                     eps_prev=a.eps_prev, eps_dist=a.eps_dist,
+                     lookahead=la, keep_lookahead=la)
 
 
 def hp_from(a):
@@ -617,11 +621,19 @@ if __name__ == "__main__":
     ap.add_argument("--threat-scale", type=float, default=1.0)
     # R3 measured-trace replay
     ap.add_argument("--process", choices=("synthetic", "trace"), default="synthetic")
+    # R10: keep / proximity terms in the projection weights, allocator rate, predictive rule
+    ap.add_argument("--eps-prev", type=float, default=0.0)
+    ap.add_argument("--eps-dist", type=float, default=0.0)
+    ap.add_argument("--dt", type=float, default=0.5, help="decision epoch, s (missions stay 150 s)")
+    ap.add_argument("--predictive", action="store_true",
+                    help="Theorem 3 rule with T_a = dt")
     a = ap.parse_args()
     res = OUT / a.outdir
     res.mkdir(parents=True, exist_ok=True)
     default_env = (a.N == 12 and a.M is None and a.arena is None and a.jammers is None
-                   and a.threat_scale == 1.0 and a.process == "synthetic")
+                   and a.threat_scale == 1.0 and a.process == "synthetic"
+                   and a.eps_prev == 0 and a.eps_dist == 0 and a.dt == 0.5
+                   and not a.predictive)
     ec = None if default_env else make_env_cfg(a)
     if a.references:
         references(ec, res, a.eval_B)

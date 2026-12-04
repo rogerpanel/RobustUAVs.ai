@@ -111,13 +111,17 @@ def nested_greedy(rho, alpha, score=None, value=None):
 BIG = 1.0e4
 
 
-def lexicographic_projection(elig, proposal, value=None, prev=None, eps_prev=0.0):
+def lexicographic_projection(elig, proposal, value=None, prev=None, eps_prev=0.0,
+                             tie=None, tie_max=0.0):
     """Exact projection by max-weight bipartite matching (Hungarian).
 
     Lexicographic objective, enforced by weight scaling:
       (1) maximise the number of covered tasks;
       (2) maximise covered value (if given);
-      (3) maximise agreement with the policy's proposal (+ eps_prev * keep prev).
+      (3) maximise agreement with the policy's proposal (+ eps_prev * keep prev
+          + tie, an optional (N,M) tie-break in [0, tie_max], e.g. proximity).
+    Levels (1) and (2) are unaffected by eps_prev and tie: both only reorder
+    matchings of maximum cardinality and maximum value.
     elig: (N,M) bool eligibility (may encode hysteresis, so need not be nested).
     proposal: (N,) int in {IDLE,0..M-1}. Returns assign (N,).
     """
@@ -134,9 +138,10 @@ def lexicographic_projection(elig, proposal, value=None, prev=None, eps_prev=0.0
     # exchange (worth >= gap) beats any agreement change; the value plus
     # agreement total of a whole matching is below `big`, so cardinality first.
     gap = float(np.min(np.diff(uv))) if uv.size > 1 else 1.0
-    c_v = (N + 1) * (1.0 + eps_prev) / gap if uv.size > 1 else 0.0
+    eps_all = eps_prev + (tie_max if tie is not None else 0.0)
+    c_v = (N + 1) * (1.0 + eps_all) / gap if uv.size > 1 else 0.0
     vmax = float(uv.max()) if uv.size else 0.0
-    big = M * (c_v * vmax + 1.0 + eps_prev) + 1.0
+    big = M * (c_v * vmax + 1.0 + eps_all) + 1.0
     W = np.full((N, M), big) + c_v * value[None, :]
     agree = np.zeros((N, M))
     ok = proposal >= 0
@@ -147,6 +152,8 @@ def lexicographic_projection(elig, proposal, value=None, prev=None, eps_prev=0.0
         keep = np.zeros((N, M))
         keep[np.flatnonzero(okp), prev[okp]] = 1.0
         W += eps_prev * keep
+    if tie is not None:
+        W += np.clip(tie, 0.0, tie_max)
     # Ineligible pairs get weight 0 and are discarded after solving; since
     # every eligible weight exceeds the whole value+agreement budget, the
     # solver never trades an eligible pair for an ineligible one.

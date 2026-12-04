@@ -42,6 +42,11 @@ class EnvConfig:
     jam_speed: float = 4.0
     threat: ThreatProfile = field(default_factory=ThreatProfile)
     process: str = "synthetic"     # "trace": R3 measured-trace replay
+    # R10: defaults of the projection (all zero = the layer of Theorem 1 as published)
+    eps_prev: float = 0.0          # keep term in the weights W (third level of Thm 1(ii))
+    eps_dist: float = 0.0          # proximity tie-break in W (third level of Thm 1(ii))
+    lookahead: float = 0.0         # l_acq, m  (Theorem 3)
+    keep_lookahead: float = 0.0    # l_keep, m (Theorem 3)
 
 
 class CertSwarm:
@@ -131,10 +136,15 @@ class CertSwarm:
                 prop[stay] = prev[stay]
             if mode == "project":
                 el = C.eligibility(self.rho[b], self.alpha[b], holder_of=prev, h=h,
-                                   lookahead=lookahead, eta=eta,
-                                   keep_lookahead=keep_lookahead)
+                                   lookahead=lookahead or c.lookahead, eta=eta,
+                                   keep_lookahead=keep_lookahead or c.keep_lookahead)
+                tie = None
+                if c.eps_dist > 0:
+                    d = np.linalg.norm(self.site[b][None, :, :] - self.pos[b][:, None, :], axis=-1)
+                    tie = c.eps_dist * (1.0 - d / (c.L * np.sqrt(2.0)))
                 out[b] = C.lexicographic_projection(el, prop, self.value[b], prev=prev,
-                                                    eps_prev=0.0)
+                                                    eps_prev=c.eps_prev, tie=tie,
+                                                    tie_max=c.eps_dist)
             elif mode == "mask":
                 ok = prop >= 0
                 ok[ok] = self.rho[b][ok] <= self.alpha[b][prop[ok]]
