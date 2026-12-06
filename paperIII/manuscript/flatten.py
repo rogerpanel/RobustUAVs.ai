@@ -12,7 +12,7 @@ from pathlib import Path
 
 src, dst = Path(sys.argv[1]), Path(sys.argv[2])
 here = src.parent
-INPUT = re.compile(r"\\(?:input|floatinput)\{([^}]+)\}")
+INPUT = re.compile(r"\\(?:input|floatinput|secinput)\{([^}]+)\}")
 
 
 def strip_comments(s):
@@ -29,6 +29,8 @@ def expand(text):
         name = m.group(1)
         if m.group(0).startswith("\\floatinput"):
             name = "float_" + name
+        if m.group(0).startswith("\\secinput"):
+            name = "sec_" + name
         p = here / (name if name.endswith(".tex") else name + ".tex")
         if name == "numbers":
             return "@@NUMBERS@@"
@@ -38,6 +40,13 @@ def expand(text):
                       strip_comments(p.read_text()))
         return expand(body).rstrip("\n")
     return INPUT.sub(one, text)
+
+
+def drop_acm(s):
+    """Keep the journal branch of every \\ifacm ... \\else ... \\fi and drop the switch."""
+    s = re.sub(r"\\ifacm(?:(?!\\ifacm|\\fi\b).)*?\\else(.*?)\\fi\b", r"\1", s, flags=re.S)
+    s = re.sub(r"\\ifacm(?:(?!\\else\b).)*?\\fi\b", "", s, flags=re.S)
+    return s.replace("\\newif\\ifacm\\acmfalse\n", "")
 
 
 t = strip_comments(src.read_text())
@@ -80,6 +89,7 @@ t = t.replace("@@NUMBERS@@", "% ---- measured numbers (generated from the result
 # bibliography
 bbl = src.with_suffix(".bbl").read_text()
 t = re.sub(r"\\bibliographystyle\{[^}]*\}\s*\\bibliography\{[^}]*\}", lambda m: bbl.rstrip("\n"), t)
+t = drop_acm(t).replace("\\movedsummary\n", "")
 dst.write_text(t)
 left = INPUT.findall(t)
 print(f"wrote {dst.name}: {len(t.splitlines())} lines, {len(nums)} number macros, "

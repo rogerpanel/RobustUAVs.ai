@@ -56,6 +56,16 @@
 \theoremstyle{remark}
 \newtheorem{remark}{Remark}
 \fi
+% explicit names: older cleveref versions print ?? for theorem types they do not know
+\crefname{assumption}{Assumption}{Assumptions}\Crefname{assumption}{Assumption}{Assumptions}
+\crefname{proposition}{Proposition}{Propositions}\Crefname{proposition}{Proposition}{Propositions}
+\crefname{lemma}{Lemma}{Lemmas}\Crefname{lemma}{Lemma}{Lemmas}
+\crefname{theorem}{Theorem}{Theorems}\Crefname{theorem}{Theorem}{Theorems}
+\crefname{remark}{Remark}{Remarks}\Crefname{remark}{Remark}{Remarks}
+\crefname{definition}{Definition}{Definitions}\Crefname{definition}{Definition}{Definitions}
+\crefname{corollary}{Corollary}{Corollaries}\Crefname{corollary}{Corollary}{Corollaries}
+\crefname{algorithm}{Algorithm}{Algorithms}\Crefname{algorithm}{Algorithm}{Algorithms}
+\crefname{appendix}{Appendix}{Appendices}\Crefname{appendix}{Appendix}{Appendices}
 % results subsections: a wrapper may redefine \secinput to move some of them to an appendix
 \providecommand{\secinput}[1]{\input{sec_#1}}
 \providecommand{\movedsummary}{}
