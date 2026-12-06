@@ -251,8 +251,8 @@ paperIII/experiments/      certcmdp/ (certificate.py, combinatorics.py, env.py, 
 paperIII/results/          result files (CSV); e5_marl*/, r9/ and r10_*/ hold the learning runs;
                            server_logs/ holds the driver, soundness and server logs
 paperIII/manuscript/       main.tex (the article); supplement.tex (supplementary material: the full
-                           technical report with all proofs and studies), built first because the
-                           article cites its sections (latexmkrc); both share preamble.tex, body.tex,
+                           technical report with all proofs and studies); the supplement section
+                           numbers the article cites are in supprefs.tex (make_supprefs.py); both share preamble.tex, body.tex,
                            sec_*.tex, float_*.tex, appendix_body.tex, fig_*.tex and refs.bib;
                            numbers.tex, tab_*.tex and figdata/ are generated. Where only main.tex
                            is present it is the full paper.

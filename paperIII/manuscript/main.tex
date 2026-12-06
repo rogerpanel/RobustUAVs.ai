@@ -1,20 +1,23 @@
 % =====================================================================
 %  Certificates as Constraints -- article for the IEEE Internet of Things Journal
 %  (short version, within the 8 pages free of overlength charges).
-%  Proofs, further experiments and all details: supplement.tex (built first; its
-%  labels are imported with the prefix S- through xr-hyper, see latexmkrc).
+%  Proofs, further experiments and all details: supplement.tex. Its section
+%  numbers are read from supprefs.tex (written by make_supprefs.py), so this file
+%  compiles on its own.
 %  Every number is a macro from numbers.tex; tables tab_*.tex are generated.
 % =====================================================================
 \documentclass[journal]{IEEEtran}
 \IEEEoverridecommandlockouts
 \newif\ifacm\acmfalse
-\usepackage{xr-hyper}
 \input{preamble}
-\externaldocument[S-]{supplement}
-\newcommand{\supp}[1]{Supplement, Section~\ref*{S-#1}}
-\newcommand{\suppapp}[1]{Supplement, Appendix~\ref*{S-#1}}
-\newcommand{\supptab}[1]{Supplement, Table~\ref*{S-#1}}
-\newcommand{\suppfig}[1]{Supplement, Fig.~\ref*{S-#1}}
+\makeatletter
+\input{supprefs}% numbers of the supplement's sections, written by make_supprefs.py
+\newcommand{\suppnum}[1]{\@ifundefined{suppref@#1}{\textbf{?}}{\csname suppref@#1\endcsname}}
+\makeatother
+\newcommand{\supp}[1]{Supplement, Section~\suppnum{#1}}
+\newcommand{\suppapp}[1]{Supplement, Appendix~\suppnum{#1}}
+\newcommand{\supptab}[1]{Supplement, Table~\suppnum{#1}}
+\newcommand{\suppfig}[1]{Supplement, Fig.~\suppnum{#1}}
 
 \begin{document}
 \title{Certificates as Constraints: A Certified Reference Monitor for Learned Task

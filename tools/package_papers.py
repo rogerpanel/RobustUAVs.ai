@@ -270,7 +270,8 @@ def _paperD_manuscript(src: Path, dst: Path):
 # A paper may carry a second, double-blind conference version next to the journal one:
 # main_<variant>.tex. Packaging that variant keeps only its own sources: the conference file
 # becomes main.tex and the named journal files are dropped.
-VARIANT_DROP = ("main.tex", "supplement.tex", "main_full_ieee.tex", "ethics.tex", "latexmkrc")
+VARIANT_DROP = ("main.tex", "supplement.tex", "main_full_ieee.tex", "ethics.tex", "supprefs.tex",
+                "make_supprefs.py")
 
 
 def apply_variant(ms: Path, variant: str | None):
@@ -306,9 +307,10 @@ def overleaf(paper: str, src: Path, work: Path, named: bool = False,
     if (proj / "supplement.tex").exists():
         extra = ("\nDocuments in this project (all share preamble.tex, body.tex, sec_*.tex,\n"
                  "appendix_body.tex):\n"
-                 "  main.tex            the journal article (short); cites the supplement by\n"
-                 "                      section number through xr-hyper, so supplement.tex is\n"
-                 "                      compiled first (latexmkrc does this on Overleaf)\n"
+                 "  main.tex            the journal article (short); compiles on its own. The\n"
+                 "                      supplement's section numbers it cites are fixed in\n"
+                 "                      supprefs.tex; if you renumber the supplement, rebuild it\n"
+                 "                      and run make_supprefs.py\n"
                  "  supplement.tex      supplementary material: the full technical report\n"
                  "  main_full_ieee.tex  the same full report as a stand-alone article\n"
                  "  main_asiaccs.tex    double-blind full-length conference version (acmart)\n"
