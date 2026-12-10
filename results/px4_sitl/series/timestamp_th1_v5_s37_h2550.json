@@ -32,7 +32,7 @@
 ]
 ],
 "cruise_alt_m": 30.0,
-"status": "flight did not finish",
+"status": "setup failed: never armed",
 "wp_reached_s": {},
 "first_cruise_seq": 1,
 "last_cruise_seq": 4,
@@ -40,5 +40,5 @@
 30.0,
 90.0
 ],
-"wall_s": 163.3
+"wall_s": 30.6
 }

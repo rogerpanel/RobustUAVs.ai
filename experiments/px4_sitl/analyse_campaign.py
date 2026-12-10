@@ -312,7 +312,10 @@ def main() -> int:
             fh.write(json.dumps(x) + "\n")
 
     # ---- headline numbers quoted in the paper --------------------------------
-    att = [r for r in rows if r["kind"] == "attack"]
+    # a run that never passed PX4's pre-arm checks did not start: it is listed
+    # in px4_delay_runs.csv but is not a flight
+    started = [r for r in rows if not str(r["status"]).startswith("setup failed")]
+    att = [r for r in started if r["kind"] == "attack"]
     def cell(arm, th):
         rs = [r for r in att if r["arm"] == arm and r["theta_s"] == th]
         ok = [r for r in rs if r["completed"]]
@@ -340,7 +343,7 @@ def main() -> int:
     ts_ok = [r for r in ts_att if r["completed"]]
     amp_runs = [r for r in ts_ok if r.get("attr_est_err_max_m", 0) >= 0.5]
     head = {
-        "flights_total": len(rows), "flights_attack": len(att), "pairings": len(pairs),
+        "flights_total": len(started), "flights_attack": len(att), "pairings": len(pairs),
         "flights_not_started": sum(1 for r in rows if str(r["status"]).startswith("setup failed")),
         "speeds_m_s": sorted({r["speed_m_s"] for r in rows}),
         "seeds": sorted({r["seed"] for r in rows}),
@@ -358,6 +361,33 @@ def main() -> int:
         "ts_within_cert_tube": sum(r.get("within_cert_tube", 0) for r in ts_ok),
         "ts_within_unamplified_tube": sum(r.get("within_unamplified_tube", 0) for r in ts_ok),
         "ts_all_evaded": int(all(r.get("evaded") for r in ts_att)),
+        # error per second of the budget H*theta the certificate charges
+        "route_rate_ts_budget_sup": round(max((r["attr_route_dev_max_m"] / r["budget_s"]
+                                               for r in ts_ok), default=float("nan")), 3),
+        "cert_route_rate": round(GAMMA_SUP * math.exp(L_LOC * T_C), 3),
+        "gamma_ts_budget_sup": round(max((r["attr_est_err_max_m"] / r["budget_s"]
+                                          for r in ts_ok), default=float("nan")), 3),
+        "ts_attack_only_err_max_m": max((r["attrh_est_err_max_m"] for r in ts_ok
+                                         if r.get("attrh_est_err_max_m") is not None), default=None),
+        "ts_slip_max_s": max((abs(r["arrival_slip_s"]) for r in ts_ok), default=None),
+        "ts_slip_max_frac": round(max((abs(r["arrival_slip_s"]) / (r["cruise_time_s"] - r["arrival_slip_s"])
+                                       for r in ts_ok), default=float("nan")), 4),
+        "ts_slip_over_budget": sum(1 for r in ts_ok if r["arrival_slip_s"] > r["budget_s"]),
+        "benign_slip_spread_s": round(max((abs(r["arrival_slip_s"]) for r in rows
+                                           if r["arm"] == "timestamp" and r["kind"] == "benign_long_horizon"
+                                           and r["horizon_ms"] == 900 and r.get("arrival_slip_s") is not None),
+                                          default=float("nan")), 3),
+        "arrival_route_dev_over_kinematic": sum(
+            1 for r in att if r["arm"] == "arrival"
+            and r.get("attr_route_dev_max_m", 0) > r["rho_kinematic_m"]),
+        "arrival_est_over_kinematic": sum(
+            1 for r in att if r["arm"] == "arrival"
+            and r.get("attr_est_err_max_m", 0) > V_MAX * r["budget_s"]),
+        "arrival_flights": sum(1 for r in att if r["arm"] == "arrival"),
+        "benign_ts_est_err_med_m": round(st.fmean(r["est_err_med_m"] for r in rows
+                                                  if r["arm"] == "timestamp" and r["kind"] == "benign"), 3),
+        "benign_arrival_est_err_med_m": round(st.fmean(r["est_err_med_m"] for r in rows
+                                                       if r["arm"] == "arrival" and r["kind"] == "benign"), 3),
         "gamma_cert_m_s": GAMMA_SUP, "L_loc": L_LOC, "T_c_s": T_C, "H": H,
     }
     json.dump(head, open(OUT / "px4_delay_headline.json", "w"), indent=1)

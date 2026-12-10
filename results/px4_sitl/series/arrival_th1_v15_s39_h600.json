@@ -1,0 +1,53 @@
+{
+"tag": "arrival_th1_v15_s39_h600",
+"arm": "arrival",
+"theta_s": 1.0,
+"speed_m_s": 15.0,
+"seed": 39,
+"horizon_ms": 600.0,
+"attacker_extra_per_hop_s": 0.8150000000000001,
+"H": 2,
+"fix_sigma_m": 0.3,
+"report_period_s": 0.2,
+"circuit_ne_m": [
+[
+0.0,
+0.0
+],
+[
+300.0,
+0.0
+],
+[
+300.0,
+200.0
+],
+[
+0.0,
+200.0
+],
+[
+0.0,
+0.0
+]
+],
+"cruise_alt_m": 30.0,
+"status": "flight did not finish",
+"wp_reached_s": {
+"0": 56.004
+},
+"first_cruise_seq": 1,
+"last_cruise_seq": 4,
+"home_latlon": [
+30.0,
+90.0
+],
+"wall_s": 162.9,
+"cruise_reports": 2842,
+"attacker_delay_mean_s": 1.6294,
+"report_delay_mean_s": 1.9741,
+"report_delay_max_s": 2.139,
+"max_hop_residual_s": 0.993,
+"ev_pos_fused_fraction": 0.9884,
+"px4_messages": []
+}

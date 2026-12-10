@@ -505,6 +505,98 @@ def block_paperA_tab2():
           "mixed; every row names its source", body)
 
 
+def block_sitl():
+    """Table and macros for the PX4 SITL delay campaign. Every number the
+    paper quotes about the campaign is a macro written here."""
+    h = _sitl()
+    if not h:
+        return
+    name = {"timestamp": "generation time", "arrival": "arrival",
+            "strict": "freshness check"}
+    f = lambda x, d=2: "--" if x is None else f"{x:.{d}f}"
+    body = ["\\begin{tabularx}{\\columnwidth}{@{}Xrrrrrr@{}}\n\\toprule\n"
+            "\\textbf{Fusion} & $\\theta$ & done & est. & route & "
+            "$\\delta(\\theta)$ & $\\rho(\\theta)$\\\\\n\\midrule\n"]
+    last = None
+    for c in h["cells"]:
+        if last and c["arm"] != last:
+            body.append("\\midrule\n")
+        lab = name[c["arm"]] if c["arm"] != last else ""
+        last = c["arm"]
+        vals = (f"${f(c['attr_est_err_max_m'], 1)}$ & ${f(c['attr_route_dev_max_m'], 1)}$"
+                if not (c["arm"] == "strict" and c["completed"] == 0)
+                else "\\multicolumn{2}{r}{aiding lost}")
+        body.append(f"{lab} & ${c['theta_s']:g}$ & ${c['completed']}/{c['flights']}$ & {vals} & "
+                    f"${f(c['delta_cert_m'])}$ & ${f(c['rho_cert_m'])}$\\\\\n")
+    body.append("\\bottomrule\n\\end{tabularx}\n")
+    write("block_sitl_tab.tex",
+          "simulation (PX4 v1.15.4 SITL, results/px4_sitl/px4_delay_headline.json)",
+          "".join(body))
+
+    g = {(x["arm"], x["speed_m_s"]): x for x in h["gamma_by_speed"]}
+    cell = {(c["arm"], c["theta_s"]): c for c in h["cells"]}
+    gs = h["gamma_ts_sup"]
+    amp = math.exp(L_LOC * T_C)
+    edge = lambda m, gam, a=amp: min(m / (gam * a * H_MAL), TAU_LIN_S / H_MAL)
+    mac = {
+        "SitlFlights": h["flights_total"], "SitlAttackFlights": h["flights_attack"],
+        "SitlPairings": h["pairings"],
+        "SitlTsFlights": h["ts_flights"], "SitlTsDone": h["ts_completed"],
+        "SitlTsInTube": h["ts_within_cert_tube"],
+        "SitlTsInDelta": h["ts_est_within_delta_cert"],
+        "SitlTsInDirect": h["ts_within_unamplified_tube"],
+        "SitlTsOverDelta": h["ts_completed"] - h["ts_est_within_delta_cert"],
+        "SitlGammaTs": f"{gs:.2f}",
+        "SitlGammaTsPnf": f"{h['gamma_ts_p95_sup']:.2f}",
+        "SitlGammaTsBudget": f"{h['gamma_ts_budget_sup']:.2f}",
+        "SitlGammaTsRatio": f"{gs / G_SUP:.1f}",
+        "SitlGammaArr": f"{h['gamma_arrival_sup']:.0f}",
+        "SitlAmp": f"{h['amp_ts_max']:.2f}", "SitlAmpRun": f"{h['amp_ts_run_max']:.2f}",
+        "SitlAttackOnly": f"{h['ts_attack_only_err_max_m']:.2f}",
+        "SitlSlipMax": f"{h['ts_slip_max_s']:.1f}",
+        "SitlSlipPct": f"{100 * h['ts_slip_max_frac']:.1f}",
+        "SitlSlipOver": h["ts_slip_over_budget"],
+        "SitlArrFlights": h["arrival_flights"],
+        "SitlArrOverKinEst": h["arrival_est_over_kinematic"],
+        "SitlArrOverKinTube": h["arrival_route_dev_over_kinematic"],
+        "SitlBenignTsErr": f"{h['benign_ts_est_err_med_m']:.2f}",
+        "SitlBenignArrErr": f"{h['benign_arrival_est_err_med_m']:.1f}",
+        # window edge re-evaluated at the rate measured on the delay class
+        "SitlEdgeFive": f"{edge(5, gs):.2f}", "SitlEdgeTen": f"{edge(10, gs):.2f}",
+        "SitlEdgeTwo": f"{edge(2, gs):.2f}",
+        "SitlMinMargin": f"{0.25 * gs * amp * H_MAL:.1f}",
+        "SitlCapMargin": f"{(TAU_LIN_S / H_MAL) * gs * amp * H_MAL:.1f}",
+        "SitlDirectMinMargin": f"{0.25 * gs * H_MAL:.1f}",
+        "SitlProduct": f"{h['route_rate_ts_budget_sup']:.1f}",
+        "SitlNotStarted": h["flights_not_started"],
+        "CertProduct": f"{G_SUP * amp:.1f}",
+    }
+    for v in (5, 10, 15):
+        w = {5: "Five", 10: "Ten", 15: "Fifteen"}[v]
+        if ("timestamp", float(v)) in g:
+            mac["SitlGammaTs" + w] = f"{g[('timestamp', float(v))]['gamma_fit_max_m_s']:.2f}"
+        if ("arrival", float(v)) in g:
+            mac["SitlGammaArr" + w] = f"{g[('arrival', float(v))]['gamma_fit_max_m_s']:.0f}"
+    for arm, key in (("timestamp", "Ts"), ("arrival", "Arr"), ("strict", "Str")):
+        for th, tk in ((0.25, "Q"), (0.5, "H"), (1.0, "O")):
+            c = cell.get((arm, th))
+            if c:
+                mac[f"Sitl{key}Done{tk}"] = f"{c['completed']}/{c['flights']}"
+                mac[f"Sitl{key}Est{tk}"] = f(c["attr_est_err_max_m"], 1)
+                mac[f"Sitl{key}Dev{tk}"] = f(c["attr_route_dev_max_m"], 1)
+    lines = "".join(f"\\newcommand{{\\{k}}}{{{v}}}\n" for k, v in mac.items())
+    write("sitl_numbers.tex",
+          "simulation (PX4 v1.15.4 SITL, results/px4_sitl/px4_delay_headline.json)", lines)
+
+    # the window edge under the rate measured on the delay class
+    ms = sorted({1.8, 2.0, 5.0, 10.0, (TAU_LIN_S / H_MAL) * gs * amp * H_MAL, 20.0, 22.0})
+    pts = [(m, edge(m, gs)) for m in ms]
+    write("block_sitl_edge.tex",
+          "simulation-derived rate (PX4 SITL, delay class) in the window edge",
+          f"\\addplot[autocol,thick,dashdotted] coordinates {{{coords(pts, '({:.3f},{:.4f})')}}};\n"
+          f"\\addlegendentry{{SITL delay $\\gamma{{=}}{gs:.2f}$\\,m/s}}\n")
+
+
 def block_paperC_fig5_alltopo():
     """Operating curves for all three topologies, one block per mode."""
     rows = load("theta_operating_curve.csv")
@@ -657,6 +749,7 @@ def main() -> int:
     block_paperA_fig4_sensitivity()
     block_paperA_tab2()
     block_paperA_fig_budget()
+    block_sitl()
     ledger()
     return 0
 
