@@ -42,7 +42,7 @@ git clone --depth 1 --branch v1.15.4 --recursive https://github.com/PX4/PX4-Auto
 ```
 
 ```bash
-cd PX4-Autopilot && git apply /path/to/RobustUAVs.ai/patches/px4_v1.15.4_sitl_aiding.patch && make px4_sitl_default
+cd PX4-Autopilot && git apply /path/to/this/repository/patches/px4_v1.15.4_sitl_aiding.patch && make px4_sitl_default
 ```
 
 ```bash
