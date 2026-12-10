@@ -46,7 +46,8 @@
         "hcrl_uavcan",
         "uavids_2025",
         "uav_cas",
-        "datamut_sim"
+        "datamut_sim",
+        "px4_sitl_delay"
       ]
     },
 

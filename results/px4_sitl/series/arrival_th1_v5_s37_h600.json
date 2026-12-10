@@ -1,0 +1,56 @@
+{
+"tag": "arrival_th1_v5_s37_h600",
+"arm": "arrival",
+"theta_s": 1.0,
+"speed_m_s": 5.0,
+"seed": 37,
+"horizon_ms": 600.0,
+"attacker_extra_per_hop_s": 0.8150000000000001,
+"H": 2,
+"fix_sigma_m": 0.3,
+"report_period_s": 0.2,
+"circuit_ne_m": [
+[
+0.0,
+0.0
+],
+[
+300.0,
+0.0
+],
+[
+300.0,
+200.0
+],
+[
+0.0,
+200.0
+],
+[
+0.0,
+0.0
+]
+],
+"cruise_alt_m": 30.0,
+"status": "flight did not finish",
+"wp_reached_s": {
+"0": 59.668
+},
+"first_cruise_seq": 1,
+"last_cruise_seq": 4,
+"home_latlon": [
+30.0,
+90.0
+],
+"wall_s": 242.6,
+"cruise_reports": 4322,
+"attacker_delay_mean_s": 1.63,
+"report_delay_mean_s": 1.974,
+"report_delay_max_s": 2.147,
+"max_hop_residual_s": 0.993,
+"ev_pos_fused_fraction": 0.9762,
+"px4_messages": [
+"[health_and_arming_checks] Navigation failure! Land and recalibrate sensors",
+"[failsafe] Failsafe activated"
+]
+}

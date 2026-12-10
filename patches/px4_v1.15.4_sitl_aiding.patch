@@ -1,0 +1,28 @@
+diff --git a/src/modules/ekf2/EKF/common.h b/src/modules/ekf2/EKF/common.h
+index e760bfb..7894442 100644
+--- a/src/modules/ekf2/EKF/common.h
++++ b/src/modules/ekf2/EKF/common.h
+@@ -67,7 +67,7 @@ using math::Utilities::updateYawInRotMat;
+ 
+ // maximum sensor intervals in usec
+ static constexpr uint64_t BARO_MAX_INTERVAL     = 200e3;  ///< Maximum allowable time interval between pressure altitude measurements (uSec)
+-static constexpr uint64_t EV_MAX_INTERVAL       = 200e3;  ///< Maximum allowable time interval between external vision system measurements (uSec)
++static constexpr uint64_t EV_MAX_INTERVAL       = 2000e3;  ///< Maximum allowable time interval between external vision system measurements (uSec)
+ static constexpr uint64_t GNSS_MAX_INTERVAL     = 500e3;  ///< Maximum allowable time interval between GNSS measurements (uSec)
+ static constexpr uint64_t GNSS_YAW_MAX_INTERVAL = 1500e3; ///< Maximum allowable time interval between GNSS yaw measurements (uSec)
+ static constexpr uint64_t RNG_MAX_INTERVAL      = 200e3;  ///< Maximum allowable time interval between range finder measurements (uSec)
+diff --git a/src/modules/mavlink/mavlink_receiver.cpp b/src/modules/mavlink/mavlink_receiver.cpp
+index 0385c6a..2095834 100644
+--- a/src/modules/mavlink/mavlink_receiver.cpp
++++ b/src/modules/mavlink/mavlink_receiver.cpp
+@@ -1280,7 +1280,9 @@ MavlinkReceiver::handle_message_odometry(mavlink_message_t *msg)
+ 	// fill vehicle_odometry from Mavlink ODOMETRY
+ 	vehicle_odometry_s odom{vehicle_odometry_empty};
+ 
+-	odom.timestamp_sample = _mavlink_timesync.sync_stamp(odom_in.time_usec);
++	// SITL harness shares the autopilot (lockstep) clock: a non-zero time_usec is the
++	// report's generation time in that clock; zero means stamp on arrival.
++	odom.timestamp_sample = (odom_in.time_usec > 0) ? odom_in.time_usec : hrt_absolute_time();
+ 
+ 	const matrix::Vector3f odom_in_p(odom_in.x, odom_in.y, odom_in.z);
+ 

@@ -1,0 +1,75 @@
+# Closed-loop PX4 SITL delay campaign
+
+Flies the attack class of the composition theorem (threshold-evading
+forwarding delay on a mesh-delivered aiding stream) against an unmodified PX4
+estimator and controller, in cruise, and measures what the paper previously
+had to transfer from jamming and spoofing hover flights.
+
+This is software-in-the-loop. Nothing here is a flight on hardware.
+
+## What is simulated
+
+| Part | Implementation |
+|---|---|
+| Autopilot | PX4 v1.15.4 (EKF2, multicopter position control, navigator), two-line patch in `patches/px4_v1.15.4_sitl_aiding.patch` |
+| Vehicle, sensors | PX4's built-in SIH quadrotor, lockstep, headless (no Gazebo needed) |
+| Aiding stream | position + velocity fixes at 5 Hz from simulator truth plus noise (0.3 m, 0.2 m/s), delivered as MAVLink `ODOMETRY`; the vehicle's own GNSS is off |
+| Relay path | 3 hops; benign residuals resampled from `results/hop_ledger.csv`; 2 malicious hops add the threshold-aware delay of `experiments/tuned_attacker.py` during cruise only |
+| Mission | take-off to 30 m, 1 km rectangular circuit, land |
+
+The patch changes (1) `EV_MAX_INTERVAL` from 0.2 s to 2 s, so that the
+one-off arrival gap at the onset of a delay does not deselect the aiding
+source, and (2) the ODOMETRY handler, so that a non-zero `time_usec` is taken
+as the generation time on the shared lockstep clock (zero means "stamp on
+arrival"). MAVLink time sync does not converge reliably under lockstep.
+
+## Arms
+
+| Arm | Estimator behaviour |
+|---|---|
+| `arrival` | reports are stamped on arrival: a stale fix is fused as current |
+| `timestamp` | reports are fused at their generation time; the fusion horizon is raised to cover the tolerated age |
+| `strict` | as `timestamp`, but the horizon stays at the benign setting, so older reports are dropped (a freshness check) |
+
+PX4 realises a fusion horizon of `0.8 * EKF2_DELAY_MAX` (the buffer is sized
+in 10 ms steps but filled with 8 ms samples) and at most 2.04 s (8-bit buffer
+index). A report more than 100 ms older than the horizon is discarded.
+
+## Reproduce
+
+```bash
+git clone --depth 1 --branch v1.15.4 --recursive https://github.com/PX4/PX4-Autopilot.git
+```
+
+```bash
+cd PX4-Autopilot && git apply /path/to/RobustUAVs.ai/patches/px4_v1.15.4_sitl_aiding.patch && make px4_sitl_default
+```
+
+```bash
+pip install pymavlink pyulog numpy
+```
+
+```bash
+python3 experiments/px4_sitl/run_campaign.py --px4 PX4-Autopilot/build/px4_sitl_default --out /data/px4_campaign --jobs 3
+```
+
+```bash
+python3 experiments/px4_sitl/analyse_campaign.py --raw /data/px4_campaign
+```
+
+The last command reduces the raw logs to `results/px4_sitl/series/` (5 Hz
+true and estimated position during cruise, committed) and recomputes every
+table. Without `--raw` it recomputes from the committed series only.
+
+On a shallow clone the NuttX submodule may lack the tag the version header
+needs; `git -C platforms/nuttx/NuttX/nuttx tag nuttx-10.3.0` fixes the build.
+
+## Outputs (`results/px4_sitl/`)
+
+| File | Content |
+|---|---|
+| `px4_delay_runs.csv` | one row per flight: status, realised delay, estimate error, route deviation, attributable values, certified bounds |
+| `px4_delay_summary.csv` | per arm, threshold and airspeed |
+| `px4_delay_gamma.csv` | delay-to-position rate per arm and airspeed |
+| `px4_delay_headline.json` | the numbers the paper quotes |
+| `px4_delay_windows.jsonl`, `px4_delay_pairings.jsonl` | schema-valid `AttackWindow` and `CrossLayerPairing` records with `pairing_basis = measured_same_platform` |

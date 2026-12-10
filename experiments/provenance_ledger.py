@@ -127,6 +127,10 @@ def main() -> int:
         r"\midrule",
     ]
     for r in sorted(rows, key=lambda x: -x["events"]):
+        if not r["events"]:
+            # an adapter without a retrievable release file is listed in the
+            # CSV ledger but is not counted as part of the corpus in the paper
+            continue
         share = 100.0 * r["events"] / total_events if total_events else 0.0
         ev = f"{r['events']:,}" if r["events"] else "---"
         sh = f"{share:.1f}" if r["events"] else "---"
