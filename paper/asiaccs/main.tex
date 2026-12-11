@@ -1479,8 +1479,7 @@ why the benchmark and the theorem appear in one paper. The chain is also, in
 principle, agnostic to the attack and the navigation model, since any detector with a monotone
 operating point and any perturbation-to-state mapping fit into
 Lemma~\ref{lem:residual} and Eq.~\eqref{eq:gamma}; extending the interface
-catalogue to jamming-intensity-to-error and to bus-level attacks is direct
-future work. Each limitation below points to a concrete extension.
+catalogue to jamming intensity and to bus-level attacks is future work.
 
 \emph{Interface calibration.} The principal limitation is
 condition~\ref{c:interface}. The closed-loop campaign answers part of what the
@@ -1492,8 +1491,7 @@ follow. A deployment should calibrate $\gamma$ and the closed-loop
 amplification on its own estimator, under the delay class, and evaluate
 Eq.~\eqref{eq:thetastar} at those values; and our numbers rest on two
 calibrations that disagree by a factor of \SitlGammaTsRatio, only one of them
-a real flight. Real flights under forwarding delay remain the most valuable
-extension.
+from real flights.
 
 \emph{Re-anchoring, denial and conservativeness.} A delay adversary satisfies
 Definition~\ref{def:reanchor} by construction, postponing corrections without
@@ -1517,12 +1515,10 @@ reported beside it.
 
 \emph{Navigation anchor, detector scope and validity.} Completion outcomes come
 from a physics-informed analytical Monte Carlo backend calibrated against
-full-fidelity anchors, so we describe them as calibrated analytical outcomes. The harness uses a single forwarding detector with a one-threshold
-operating point; multi-dimensional operating points require a
-higher-dimensional sweep but no change to the schema. As to validity, the
+full-fidelity anchors, so we describe them as calibrated analytical outcomes. As to validity, the
 provenance flag bounds the construct risk that a pairing misrepresents its
 causal link; internally, the provenance discipline exposed two of our own
-measurement errors (\S\ref{sec:openscience}); externally, three of the five sources and the closed-loop campaign are simulations or calibrated twins, so absolute
+measurement errors; externally, three of the five sources and the closed-loop campaign are simulations or calibrated twins, so absolute
 detector-performance numbers are corpus-specific, and what transfers is the
 structure, a property of store-and-forward scheduling and estimator behaviour
 rather than of any one simulator.
@@ -1537,11 +1533,10 @@ guarantee that chains a detector's operating point to the corridor it can
 certify. Among the configurations compared, only the composed guarantee
 certifies a non-empty detector window against an evading attacker: up to
 $0.94$\,s for a $10$\,m corridor, never above $1$\,s, and containing the
-detector's default setting for every corridor of $5$\,m or more, under the
-real-flight calibration and under the less favourable one from closed-loop
-simulation of the delay attack. The binding constraint is the measurement of
-how attacks propagate into state error, not the proof machinery, and the result
-is as strong as its calibration (\S\ref{sec:scope}, \S\ref{sec:sitl}).
+default setting for every corridor of $5$\,m or more, under the real-flight
+calibration and under the less favourable simulated one. The binding constraint is the measurement of
+how attacks propagate into state error, and the result is as strong as its
+calibration (\S\ref{sec:scope}, \S\ref{sec:sitl}).
 
 \ifanon\else
 
@@ -1559,8 +1554,10 @@ the third-party datasets unified here.
 
 
 % references, each at most half a page.
+\appendix
+
 % =====================================================================
-\section{Ethics Considerations}
+\section{Ethical Considerations}
 \label{sec:ethics}
 % =====================================================================
 This work does not involve human subjects and does not involve personally identifiable data. All
@@ -1579,7 +1576,7 @@ in a deployed system, so no coordinated-disclosure process applied; the authors
 of the underlying detector are aware of this analysis of its operating point.
 
 % =====================================================================
-\section{Open Science and Artifact Availability}
+\section{Open Science}
 \label{sec:openscience}
 % =====================================================================
 The artifact contains the schema, the ingestion adapters, the
@@ -1603,7 +1600,6 @@ The artifact is available at \url{https://robustuavs.ai}.
 \fi
 
 
-\appendix
 
 \section{Background and Terminology}
 \label{sec:background}
