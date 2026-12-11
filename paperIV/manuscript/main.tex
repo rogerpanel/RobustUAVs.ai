@@ -71,7 +71,7 @@ the probability that a mission fails with no detector raising an alarm, for ever
 benign disturbances. For any adaptive, fully informed GNSS-offset attacker, a linear programme
 proves, with finite-sample confidence, the largest undetected deviation of a linear navigation
 loop. The bound is finite only when a trusted fix re-anchors the estimator, and shrinks from
-\nBoundTaFive\,m at 5\,s to \nBoundTaOne\,m at 1\,s. Optimised disguises evade four detectors in
+\nBoundTaFive\,m at 5\,s to \nBoundTaOne\,m at 1\,s, where the end-to-end floor on a 15\,m corridor is \nRElevenFloorOneFifteen. Optimised disguises evade four detectors in
 \nMissionsTotal{} simulated missions, because detectors must tolerate benign noise. In
 \nPxMissionsAll{} PX4 software-in-the-loop missions, also on unmodified EKF2, the stealth budget
 transferred but the full disguise matrix did not, and re-anchoring every second kept every undetected deviation within
@@ -575,7 +575,7 @@ need mixed-integer constraints; omitting them keeps the bound valid.
 against the re-anchoring interval. It falls almost linearly, so re-anchoring
 every second certifies a 20\,m corridor against every attacker in
 $\mathcal A_{\mathrm{GNSS}}$, and every 0.5\,s a 10\,m corridor, before the network
-tube and the benign floor of \cref{thm:floor} are subtracted. The scope is the
+tube and the benign floor of \cref{thm:floor} are subtracted The scope is the
 linear loop. The margins are distribution-free (the \nConfRank th largest of
 \nConfN{} calibration values, $\delta=\nConfDelta$) and raise the bound by at most
 \nConfIncMax{} over large-sample quantiles. \Cref{sec:px4} checks the bound against PX4.

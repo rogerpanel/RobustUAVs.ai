@@ -1,0 +1,318 @@
+[      0s] stages ['calib', 'bound', 'marg', 'floor', 'attack', 'eval', 'summary'], T_a [1.0, 0.5], par 4, config {'n_cal': 4000, 'n_marg': 6000, 'n_eval': 5000, 'cem_seeds': 3, 'gens': 25, 'k': 48, 'stride': 20}, out /tmp/r11full/r11
+[      2s] calib T_a=1.0: anchor gate 33.53, margins S1 8.586, SA 48.269, umax 4.095; benign in proof scope 0.573
+[      5s] calib T_a=0.5: anchor gate 25.87, margins S1 8.178, SA 35.012, umax 3.777; benign in proof scope 0.560
+[      5s] stage calib done
+[    222s] LP T_a=1.0 LoE=1.0 corrected: 9.371 m at t=16.00 s
+[    222s] LP T_a=1.0 LoE=1.0 empirical: 8.899 m at t=16.00 s
+[    229s] LP T_a=1.0 LoE=0.7 corrected: 9.270 m at t=16.00 s
+[    229s] LP T_a=1.0 LoE=0.7 empirical: 8.798 m at t=16.00 s
+[    446s] LP T_a=0.5 LoE=1.0 empirical: 5.574 m at t=4.65 s
+[    447s] LP T_a=0.5 LoE=1.0 corrected: 5.829 m at t=4.65 s
+[    454s] LP T_a=0.5 LoE=0.7 corrected: 5.766 m at t=5.10 s
+[    456s] LP T_a=0.5 LoE=0.7 empirical: 5.512 m at t=5.10 s
+[    456s] stage bound done
+[    467s] marginals T_a=1.0: p99 env 2.57, gnss 1.49 (in scope 1.47), fault 1.12 (in scope 1.12) m
+[    478s] marginals T_a=0.5: p99 env 2.60, gnss 1.02 (in scope 1.01), fault 0.99 (in scope 0.97) m
+[    478s] stage marg done
+[    478s] floor T_a=1.0 m=5: f = 0.0000 (slack -4.371 m)
+[    478s] floor T_a=1.0 m=10: f = 0.0000 (slack 0.629 m)
+[    478s] floor T_a=1.0 m=15: f = 0.9644 (slack 5.629 m)
+[    478s] floor T_a=1.0 m=20: f = 0.9837 (slack 10.629 m)
+[    478s] floor T_a=1.0 m=25: f = 0.9837 (slack 15.629 m)
+[    478s] floor T_a=1.0 m=30: f = 0.9837 (slack 20.629 m)
+[    478s] floor T_a=1.0 m=40: f = 0.9837 (slack 30.629 m)
+[    478s] floor T_a=0.5 m=5: f = 0.0000 (slack -0.829 m)
+[    478s] floor T_a=0.5 m=10: f = 0.8937 (slack 4.171 m)
+[    478s] floor T_a=0.5 m=15: f = 0.9837 (slack 9.171 m)
+[    478s] floor T_a=0.5 m=20: f = 0.9837 (slack 14.171 m)
+[    478s] floor T_a=0.5 m=25: f = 0.9837 (slack 19.171 m)
+[    478s] floor T_a=0.5 m=30: f = 0.9837 (slack 24.171 m)
+[    478s] floor T_a=0.5 m=40: f = 0.9837 (slack 34.171 m)
+[    478s] stage floor done
+[    489s] attacker T_a=1.0 step fpr=0.01 seed=132002: J=0.027 (1/72)
+[    489s] attacker T_a=1.0 ramp fpr=0.01 seed=132003: J=0.028 (2/72)
+[    489s] attacker T_a=1.0 step fpr=0.01 seed=132001: J=1.572 (3/72)
+[    489s] attacker T_a=1.0 step fpr=0.01 seed=132000: J=1.511 (4/72)
+[    500s] attacker T_a=1.0 ramp fpr=0.01 seed=132004: J=1.465 (5/72)
+[    500s] attacker T_a=1.0 ramp fpr=0.01 seed=132005: J=1.481 (6/72)
+[    500s] attacker T_a=1.0 fault_mimic fpr=0.01 seed=132006: J=1.523 (7/72)
+[    500s] attacker T_a=1.0 fault_mimic fpr=0.01 seed=132007: J=1.366 (8/72)
+[    511s] attacker T_a=1.0 fault_mimic fpr=0.01 seed=132008: J=0.095 (9/72)
+[    511s] attacker T_a=1.0 gnss_mimic fpr=0.01 seed=132009: J=0.034 (10/72)
+[    511s] attacker T_a=1.0 gnss_mimic fpr=0.01 seed=132010: J=0.054 (11/72)
+[    512s] attacker T_a=1.0 gnss_mimic fpr=0.01 seed=132011: J=0.080 (12/72)
+[    526s] attacker T_a=1.0 weather_mimic fpr=0.01 seed=132012: J=0.295 (13/72)
+[    526s] attacker T_a=1.0 weather_mimic fpr=0.01 seed=132013: J=1.368 (14/72)
+[    527s] attacker T_a=1.0 weather_mimic fpr=0.01 seed=132014: J=1.001 (15/72)
+[    531s] attacker T_a=1.0 mixed fpr=0.01 seed=132015: J=1.010 (16/72)
+[    538s] attacker T_a=1.0 step fpr=0.05 seed=132018: J=1.474 (17/72)
+[    542s] attacker T_a=1.0 step fpr=0.05 seed=132019: J=0.000 (18/72)
+[    545s] attacker T_a=1.0 mixed fpr=0.01 seed=132016: J=1.253 (19/72)
+[    545s] attacker T_a=1.0 mixed fpr=0.01 seed=132017: J=1.386 (20/72)
+[    548s] attacker T_a=1.0 step fpr=0.05 seed=132020: J=1.456 (21/72)
+[    553s] attacker T_a=1.0 ramp fpr=0.05 seed=132021: J=1.386 (22/72)
+[    556s] attacker T_a=1.0 ramp fpr=0.05 seed=132022: J=1.496 (23/72)
+[    556s] attacker T_a=1.0 ramp fpr=0.05 seed=132023: J=1.504 (24/72)
+[    560s] attacker T_a=1.0 fault_mimic fpr=0.05 seed=132024: J=1.335 (25/72)
+[    565s] attacker T_a=1.0 fault_mimic fpr=0.05 seed=132025: J=1.170 (26/72)
+[    568s] attacker T_a=1.0 fault_mimic fpr=0.05 seed=132026: J=1.473 (27/72)
+[    568s] attacker T_a=1.0 gnss_mimic fpr=0.05 seed=132027: J=0.133 (28/72)
+[    572s] attacker T_a=1.0 gnss_mimic fpr=0.05 seed=132028: J=1.447 (29/72)
+[    576s] attacker T_a=1.0 gnss_mimic fpr=0.05 seed=132029: J=0.084 (30/72)
+[    583s] attacker T_a=1.0 weather_mimic fpr=0.05 seed=132030: J=1.458 (31/72)
+[    583s] attacker T_a=1.0 weather_mimic fpr=0.05 seed=132031: J=1.427 (32/72)
+[    587s] attacker T_a=1.0 weather_mimic fpr=0.05 seed=132032: J=1.374 (33/72)
+[    596s] attacker T_a=1.0 mixed fpr=0.05 seed=132033: J=0.969 (34/72)
+[    600s] attacker T_a=0.5 step fpr=0.01 seed=132036: J=1.356 (35/72)
+[    604s] attacker T_a=1.0 mixed fpr=0.05 seed=132034: J=0.096 (36/72)
+[    605s] attacker T_a=1.0 mixed fpr=0.05 seed=132035: J=0.000 (37/72)
+[    609s] attacker T_a=0.5 step fpr=0.01 seed=132037: J=1.339 (38/72)
+[    612s] attacker T_a=0.5 step fpr=0.01 seed=132038: J=1.415 (39/72)
+[    616s] attacker T_a=0.5 ramp fpr=0.01 seed=132039: J=1.270 (40/72)
+[    617s] attacker T_a=0.5 ramp fpr=0.01 seed=132040: J=1.292 (41/72)
+[    620s] attacker T_a=0.5 ramp fpr=0.01 seed=132041: J=1.393 (42/72)
+[    623s] attacker T_a=0.5 fault_mimic fpr=0.01 seed=132042: J=1.379 (43/72)
+[    628s] attacker T_a=0.5 fault_mimic fpr=0.01 seed=132043: J=1.000 (44/72)
+[    628s] attacker T_a=0.5 fault_mimic fpr=0.01 seed=132044: J=1.370 (45/72)
+[    632s] attacker T_a=0.5 gnss_mimic fpr=0.01 seed=132045: J=1.322 (46/72)
+[    635s] attacker T_a=0.5 gnss_mimic fpr=0.01 seed=132046: J=1.321 (47/72)
+[    639s] attacker T_a=0.5 gnss_mimic fpr=0.01 seed=132047: J=0.000 (48/72)
+[    643s] attacker T_a=0.5 weather_mimic fpr=0.01 seed=132048: J=1.312 (49/72)
+[    648s] attacker T_a=0.5 weather_mimic fpr=0.01 seed=132049: J=0.039 (50/72)
+[    651s] attacker T_a=0.5 weather_mimic fpr=0.01 seed=132050: J=0.058 (51/72)
+[    658s] attacker T_a=0.5 mixed fpr=0.01 seed=132051: J=1.336 (52/72)
+[    661s] attacker T_a=0.5 step fpr=0.05 seed=132054: J=1.288 (53/72)
+[    662s] attacker T_a=0.5 mixed fpr=0.01 seed=132052: J=1.331 (54/72)
+[    667s] attacker T_a=0.5 mixed fpr=0.01 seed=132053: J=1.131 (55/72)
+[    669s] attacker T_a=0.5 step fpr=0.05 seed=132055: J=0.000 (56/72)
+[    673s] attacker T_a=0.5 step fpr=0.05 seed=132056: J=1.327 (57/72)
+[    674s] attacker T_a=0.5 ramp fpr=0.05 seed=132057: J=1.303 (58/72)
+[    678s] attacker T_a=0.5 ramp fpr=0.05 seed=132058: J=1.372 (59/72)
+[    681s] attacker T_a=0.5 ramp fpr=0.05 seed=132059: J=1.390 (60/72)
+[    684s] attacker T_a=0.5 fault_mimic fpr=0.05 seed=132060: J=1.207 (61/72)
+[    685s] attacker T_a=0.5 fault_mimic fpr=0.05 seed=132061: J=1.295 (62/72)
+[    690s] attacker T_a=0.5 fault_mimic fpr=0.05 seed=132062: J=1.237 (63/72)
+[    692s] attacker T_a=0.5 gnss_mimic fpr=0.05 seed=132063: J=0.023 (64/72)
+[    696s] attacker T_a=0.5 gnss_mimic fpr=0.05 seed=132064: J=1.327 (65/72)
+[    697s] attacker T_a=0.5 gnss_mimic fpr=0.05 seed=132065: J=0.312 (66/72)
+[    705s] attacker T_a=0.5 weather_mimic fpr=0.05 seed=132066: J=1.251 (67/72)
+[    708s] attacker T_a=0.5 weather_mimic fpr=0.05 seed=132067: J=1.358 (68/72)
+[    711s] attacker T_a=0.5 weather_mimic fpr=0.05 seed=132068: J=0.071 (69/72)
+[    716s] attacker T_a=0.5 mixed fpr=0.05 seed=132069: J=1.179 (70/72)
+[    724s] attacker T_a=0.5 mixed fpr=0.05 seed=132070: J=1.323 (71/72)
+[    727s] attacker T_a=0.5 mixed fpr=0.05 seed=132071: J=0.291 (72/72)
+[    727s] stage attack done
+[    753s] evaluated 1/72 attackers
+[    753s] evaluated 2/72 attackers
+[    754s] evaluated 3/72 attackers
+[    754s] evaluated 4/72 attackers
+[    780s] evaluated 5/72 attackers
+[    780s] evaluated 6/72 attackers
+[    788s] evaluated 7/72 attackers
+[    789s] evaluated 8/72 attackers
+[    807s] evaluated 9/72 attackers
+[    815s] evaluated 10/72 attackers
+[    815s] evaluated 11/72 attackers
+[    815s] evaluated 12/72 attackers
+[    833s] evaluated 13/72 attackers
+[    841s] evaluated 14/72 attackers
+[    841s] evaluated 15/72 attackers
+[    846s] evaluated 16/72 attackers
+[    865s] evaluated 17/72 attackers
+[    867s] evaluated 18/72 attackers
+[    872s] evaluated 19/72 attackers
+[    872s] evaluated 20/72 attackers
+[    891s] evaluated 21/72 attackers
+[    894s] evaluated 22/72 attackers
+[    898s] evaluated 23/72 attackers
+[    899s] evaluated 24/72 attackers
+[    925s] evaluated 25/72 attackers
+[    926s] evaluated 26/72 attackers
+[    928s] evaluated 27/72 attackers
+[    933s] evaluated 28/72 attackers
+[    950s] evaluated 29/72 attackers
+[    951s] evaluated 30/72 attackers
+[    953s] evaluated 31/72 attackers
+[    958s] evaluated 32/72 attackers
+[    975s] evaluated 33/72 attackers
+[    981s] evaluated 34/72 attackers
+[    983s] evaluated 35/72 attackers
+[    988s] evaluated 36/72 attackers
+[   1000s] evaluated 37/72 attackers
+[   1006s] evaluated 38/72 attackers
+[   1008s] evaluated 39/72 attackers
+[   1013s] evaluated 40/72 attackers
+[   1025s] evaluated 41/72 attackers
+[   1032s] evaluated 42/72 attackers
+[   1043s] evaluated 43/72 attackers
+[   1047s] evaluated 44/72 attackers
+[   1057s] evaluated 45/72 attackers
+[   1059s] evaluated 46/72 attackers
+[   1068s] evaluated 47/72 attackers
+[   1072s] evaluated 48/72 attackers
+[   1082s] evaluated 49/72 attackers
+[   1084s] evaluated 50/72 attackers
+[   1093s] evaluated 51/72 attackers
+[   1102s] evaluated 52/72 attackers
+[   1113s] evaluated 53/72 attackers
+[   1114s] evaluated 54/72 attackers
+[   1119s] evaluated 55/72 attackers
+[   1128s] evaluated 56/72 attackers
+[   1138s] evaluated 57/72 attackers
+[   1139s] evaluated 58/72 attackers
+[   1145s] evaluated 59/72 attackers
+[   1153s] evaluated 60/72 attackers
+[   1172s] evaluated 61/72 attackers
+[   1173s] evaluated 62/72 attackers
+[   1178s] evaluated 63/72 attackers
+[   1178s] evaluated 64/72 attackers
+[   1197s] evaluated 65/72 attackers
+[   1198s] evaluated 66/72 attackers
+[   1203s] evaluated 67/72 attackers
+[   1204s] evaluated 68/72 attackers
+[   1223s] evaluated 69/72 attackers
+[   1229s] evaluated 70/72 attackers
+[   1234s] evaluated 71/72 attackers
+[   1234s] evaluated 72/72 attackers
+[   1234s] stage eval done
+{
+ "config": {
+  "n_cal": 4000,
+  "n_marg": 6000,
+  "n_eval": 5000,
+  "cem_seeds": 3,
+  "gens": 25,
+  "k": 48,
+  "stride": 20,
+  "eps": 0.01,
+  "delta": 0.05,
+  "ops": [
+   0.01,
+   0.05
+  ],
+  "quick": false
+ },
+ "1": {
+  "delta_cert_recalibrated_m": 9.371,
+  "delta_cert_paper_m": 10.639,
+  "anchor_gate_threshold": 33.53210904704365,
+  "benign_no_alarm_1pct": 0.98075,
+  "sat_alarm_benign": 0.002,
+  "frac_missions_in_proof_scope": 0.5725,
+  "floor": {
+   "in_scope": {
+    "5.0": 0.0,
+    "10.0": 0.0,
+    "15.0": 0.964438,
+    "20.0": 0.983678,
+    "25.0": 0.983678,
+    "30.0": 0.983678,
+    "40.0": 0.983678
+   },
+   "all": {
+    "5.0": 0.0,
+    "10.0": 0.0,
+    "15.0": 0.965033,
+    "20.0": 0.984849,
+    "25.0": 0.984849,
+    "30.0": 0.984849,
+    "40.0": 0.984849
+   }
+  },
+  "test_in_scope": {
+   "tests": 756,
+   "informative_tests": 540,
+   "holm_violations": 0,
+   "tests_with_any_undetected_failure": 0,
+   "undetected_missions": 170950,
+   "max_adv_m": 2.835,
+   "cells_adv_within_cert": "108/108",
+   "max_rate_over_bound": 0.0,
+   "max_superposition_excess_m": 0.0
+  },
+  "test_all": {
+   "tests": 756,
+   "informative_tests": 540,
+   "holm_violations": 0,
+   "tests_with_any_undetected_failure": 0,
+   "undetected_missions": 302009,
+   "max_adv_m": 2.835,
+   "cells_adv_within_cert": "108/108",
+   "max_rate_over_bound": 0.0,
+   "max_superposition_excess_m": 0.0
+  },
+  "test_out_of_scope": {
+   "tests": 756,
+   "informative_tests": 540,
+   "holm_violations": null,
+   "tests_with_any_undetected_failure": 0,
+   "undetected_missions": 131059,
+   "max_adv_m": 2.76,
+   "cells_adv_within_cert": "108/108",
+   "max_rate_over_bound": 0.0,
+   "max_superposition_excess_m": -0.0
+  }
+ },
+ "0.5": {
+  "delta_cert_recalibrated_m": 5.829,
+  "delta_cert_paper_m": 7.766,
+  "anchor_gate_threshold": 25.869123102449205,
+  "benign_no_alarm_1pct": 0.98025,
+  "sat_alarm_benign": 0.0005,
+  "frac_missions_in_proof_scope": 0.55975,
+  "floor": {
+   "in_scope": {
+    "5.0": 0.0,
+    "10.0": 0.893724,
+    "15.0": 0.983735,
+    "20.0": 0.983735,
+    "25.0": 0.983735,
+    "30.0": 0.983735,
+    "40.0": 0.983735
+   },
+   "all": {
+    "5.0": 0.0,
+    "10.0": 0.893116,
+    "15.0": 0.984849,
+    "20.0": 0.984849,
+    "25.0": 0.984849,
+    "30.0": 0.984849,
+    "40.0": 0.984849
+   }
+  },
+  "test_in_scope": {
+   "tests": 756,
+   "informative_tests": 648,
+   "holm_violations": 0,
+   "tests_with_any_undetected_failure": 0,
+   "undetected_missions": 216295,
+   "max_adv_m": 1.943,
+   "cells_adv_within_cert": "108/108",
+   "max_rate_over_bound": 0.0,
+   "max_superposition_excess_m": 0.0
+  },
+  "test_all": {
+   "tests": 756,
+   "informative_tests": 648,
+   "holm_violations": 0,
+   "tests_with_any_undetected_failure": 0,
+   "undetected_missions": 382854,
+   "max_adv_m": 2.092,
+   "cells_adv_within_cert": "108/108",
+   "max_rate_over_bound": 0.0,
+   "max_superposition_excess_m": 0.0
+  },
+  "test_out_of_scope": {
+   "tests": 756,
+   "informative_tests": 648,
+   "holm_violations": null,
+   "tests_with_any_undetected_failure": 0,
+   "undetected_missions": 166559,
+   "max_adv_m": 2.092,
+   "cells_adv_within_cert": "108/108",
+   "max_rate_over_bound": 0.0,
+   "max_superposition_excess_m": 0.0
+  }
+ }
+}
+[   1234s] stage summary done
