@@ -66,6 +66,8 @@ python3 -c "import csv; r=list(csv.DictReader(open('results/gamma_campaign_sampl
 | PX4 SITL: naive offsets, transferred and PX4-optimised attackers, stealth budget, no-anchor control (5 s re-anchoring; Table of the PX4 section) | `px4/p4_fleet.py`, `px4/p4_analyze.py` | `px4/px4_e1_detection.csv`, `px4/px4_e2_cross.csv`, `px4/px4_e2_reading.json`, `px4/px4_e3_cem_eval.csv`, `px4/px4_e3_delta_adv.csv`, `px4/px4_e4neg.csv`, `px4/px4_validity.csv` |
 | PX4 SITL at 1 s re-anchoring, with the two pre-registered predictions | `px4/p4_plan.py ta1`, `px4/p4_analyze.py ta1` | `px4/px4_ta1_cross.csv`, `px4/px4_ta1_summary.json` |
 | Revised instantiation on fresh seeds: the saturation alarm costs 1.1% benign false alarms (stack 4.8% to 5.6%); 72 held-out attackers; 0 violations in 1,296 tests under each budget; empirical budget exceeded in 6 of 216 cells, up to 6.25 m; floor 0.541 at m = 10 m and 0.992 at m = 20 m | `e4_revised.py` | `e4r_fpr.csv`, `e4r_heldout.csv`, `e4r_soundness.csv` |
+| End-to-end floor at T_a = 1 s and 0.5 s, every threshold and margin recalibrated at that interval, no network term: proved budget 9.37 m and 5.83 m; floor 0.964 at m = 15 m (1 s) and 0.894 at m = 10 m (0.5 s); 0 Holm-significant violations in 1,512 tests on 72 held-out attackers; results on the proof's scope (no GNSS outage, no LoE onset) and outside it (Section 7.6, Appendix L) | `r11_ta_floor.py` | `r11/r11_calib.json`, `r11/r11_bound.csv`, `r11/r11_floor.csv`, `r11/r11_heldout.csv`, `r11/r11_soundness.csv`, `r11/r11_summary.json` |
+| PX4 consistency check of the 1 s floor on the 1 s SITL missions already flown: largest undetected attack-only deviation 2.21 m in scope and 2.44 m outside it, against 9.37 m; none of 65 informative points above the linear-loop floor at 1% and 5% FPR (Appendix L) | `px4/p4_ta1_floor_check.py` (needs the per-mission series, which are not shipped; see `px4/run_r11_check.sh`) | `px4/px4_ta1_floor_check_summary_fpr01_complete_cruise.json`, `px4/px4_ta1_floor_check_summary_fpr05_complete_cruise.json` |
 | Measured jamming marginal (RQ6): 496 samples, envelope 6.2 m at 10 s and 7.0 m at 15 s; floor at m = 10 m falls from 0.69 (simulated) to 0.34 (measured envelope) and 0.32 (45 s episodes); with the finite-sample band 0.54, 0.21 and 0.19 | `r5_measured_gnss.py` | `r5_gnss_envelope.csv`, `r5_floor_sensitivity.csv` |
 | Network term: γ = 1.625 m/s, slack s = 4.84 s, L = 1.181, tube 2.65 m at θ = 0.25 s and H = 2 | `constants.py`, `make_numbers.py` | γ from `results/gamma_campaign_samples.csv`; s and L are inputs recorded in `constants.py` |
 
@@ -97,6 +99,7 @@ python3 r10_confidence_bound.py                        # the same with the finit
 python3 r9_d3_point.py                                 # D3 as cone constraints at the 5 s maximum (~30 min)
 python3 r5_measured_gnss.py                            # measured jamming marginal
 python3 e4_revised.py --par 4                          # revised instantiation on fresh seeds
+python3 r11_ta_floor.py --stage all --ta 1 0.5 --par 4 # end-to-end floor at 1 s and 0.5 s (~21 min on 4 cores, ~1.2 GB)
 python3 make_numbers.py
 cd ../manuscript && latexmk -pdf main.tex
 ```
@@ -133,6 +136,7 @@ Seeds are partitioned by role and never reused across roles:
 | 55xx | episode draws of the measured-marginal study |
 | 6xxx | scaled attacker study: optimiser job j at 6000 + j, tail objective 6500 + j |
 | 7xxx, 8xxx | scaled soundness test: held-out CEM attackers 7000 + h, evaluation missions 8000 + 10h + w |
+| 130000-139999 | end-to-end floor at short intervals (`r11_ta_floor.py`): calibration 1300xx, marginals 1310xx, held-out CEM 1320xx + h, evaluation 1330000 + 10h + w; `--quick` adds 5000 |
 | 92xx, 97xx, 92000+ | revised instantiation: benign false-alarm check 9201, held-out CEM attackers 9200 + h, tail-objective TPE 9700 + h, evaluation 92000 + 10h + w (+5000 for TPE); its `--quick` smoke test uses a block offset by 500 |
 
 ## 4. Cross-layer event schema
