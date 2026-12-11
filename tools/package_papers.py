@@ -271,7 +271,35 @@ def _paperD_manuscript(src: Path, dst: Path):
 # main_<variant>.tex. Packaging that variant keeps only its own sources: the conference file
 # becomes main.tex and the named journal files are dropped.
 VARIANT_DROP = ("main.tex", "supplement.tex", "main_full_ieee.tex", "ethics.tex", "supprefs.tex",
-                "make_supprefs.py")
+                "make_supprefs.py", "flatten.py", ".gitignore")
+
+
+# The conference version carries its own title; the artifact shipped with it must not name the
+# journal version's title or venue.
+VARIANT_TEXT = {
+    "asiaccs": [
+        (r"Certificates\s+as\s+Constraints:\s+A\s+Certified\s+Reference\s+Monitor\s+for\s+Learned\s+Task\s+"
+         r"Allocation\s+in\s+UAV\s+Swarms\s+under\s+Navigation\s+Attacks",
+         "Enforcing Navigation Certificates on Untrusted Allocators: A Reference Monitor for "
+         "Learned UAV Swarm Task Allocation"),
+        (r"Certificates as Constraints: Feasibility-Preserving[^*\n]*",
+         "Enforcing Navigation Certificates on Untrusted Allocators"),
+        (r"It accompanies the submission to the IEEE Internet of Things Journal\.\s*", ""),
+        (r"Certificates as Constraints", "Enforcing Navigation Certificates"),
+        (r"certificates as constraints", "enforcing navigation certificates"),
+    ],
+}
+
+
+def apply_variant_text(root: Path, variant: str | None):
+    for q in root.rglob("*"):
+        if not q.is_file() or q.suffix not in (".md", ".py", ".sh", ".txt", ".tex", ".yml", ".yaml", ".cfg"):
+            continue
+        t = old = q.read_text(errors="ignore")
+        for pat, rep in VARIANT_TEXT.get(variant or "", []):
+            t = re.sub(pat, rep, t)
+        if t != old:
+            q.write_text(t)
 
 
 def apply_variant(ms: Path, variant: str | None):
@@ -282,6 +310,9 @@ def apply_variant(ms: Path, variant: str | None):
         raise SystemExit(f"no {conf.name} in {ms}")
     for n in VARIANT_DROP:
         (ms / n).unlink(missing_ok=True)
+    for q in list(ms.glob("*.png")) + list(ms.glob("*.jpg")):
+        q.unlink()                      # author photo of the named version
+    shutil.rmtree(ms / "figures", ignore_errors=True)   # images used by the named version only
     for q in ms.glob("main_*.tex"):
         if q != conf:
             q.unlink()
@@ -303,6 +334,7 @@ def overleaf(paper: str, src: Path, work: Path, named: bool = False,
         q.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(p, q)
     apply_variant(proj, variant)
+    apply_variant_text(proj, variant)
     extra = ""
     if (proj / "supplement.tex").exists():
         extra = ("\nDocuments in this project (all share preamble.tex, body.tex, sec_*.tex,\n"
@@ -381,6 +413,7 @@ def reviewer(paper: str, src: Path, work: Path, variant: str | None = None,
             "__pycache__/\n*.pyc\nbuild/\n*.aux\n*.bbl\n*.blg\n*.fdb_latexmk\n*.fls\n*.log\n*.out\nmain.pdf\n")
     else:
         (out_dir / "REVIEWERS.md").write_text(REVIEWERS[paper])
+    apply_variant_text(out_dir, variant)
     hits = anonymise.verify(out_dir)
     if deny:
         rx = re.compile(deny, re.I)
