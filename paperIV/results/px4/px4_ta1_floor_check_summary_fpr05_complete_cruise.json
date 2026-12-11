@@ -1,0 +1,11 @@
+{
+ "fpr": 0.05,
+ "delta_cert_1s_m": 9.371,
+ "worst_attack_only_in_scope_m": 2.210439682006836,
+ "worst_attack_only_out_of_scope_m": 2.442944288253784,
+ "informative_points_in_scope": 65,
+ "points_above_bound_in_scope": 0,
+ "max_rate_over_bound_in_scope": 0.0,
+ "undetected_missions_in_scope": 321,
+ "provenance": "px4_sitl"
+}

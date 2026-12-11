@@ -27,6 +27,11 @@ paperIV/
     r8_analytic_bound.py  analytic (LP) stealth budget; r8_assemble.py assembles its table
     r5_measured_gnss.py   measured jamming marginal (uses ../results/gamma_campaign_samples.csv)
     e4_revised.py         revised instantiation on fresh seeds
+    r11_ta_floor.py       end-to-end floor at T_a = 1 s and 0.5 s, every threshold and margin
+                          recalibrated at that interval, reported on the proof's scope and outside
+                          it; no network term (~21 min at --par 4); writes results/r11/
+    px4/p4_ta1_floor_check.py  PX4 consistency check of the 1 s floor on the 1 s SITL missions
+                          already flown (results/px4/ta1/); no new flights
     make_numbers.py       manuscript/numbers.tex, tab_*_body.tex, figdata/*.dat
   results/              result files behind every number, and run_meta.json (seed blocks, budgets)
   manuscript/           main.tex (IEEEtran), sec_*.tex, fig_*.tex (TikZ/pgfplots), figdata/,
@@ -45,3 +50,21 @@ The full re-run (pilot, ablation, scaled attacker study, analytic stealth budget
 marginal, revised instantiation), its run times and its seed blocks are described in the README at
 the root of the review artifact. For Overleaf, upload the `manuscript/` folder; the main file is
 `main.tex`.
+
+## R11: end-to-end floor at short re-anchoring intervals
+
+`results/r11/` holds the full run of `r11_ta_floor.py --stage all --ta 1 0.5 --par 4` (see
+`results/r11/STATUS.txt`). `sim.py` now also returns two read-only scope flags, `outage_any` and
+`loe_any`; no random stream and no other output changed. The PX4 check needs the ULog-derived
+series under `results/px4/ta1/series/`, which are only on the server that flew the missions:
+
+```bash
+cd paperIV/experiments/px4
+[ -f ../../results/px4/ta1/missions.jsonl ] || gunzip -k ../../results/px4/ta1/missions.jsonl.gz
+python3 p4_analyze.py --complete --cruise ta1
+python3 p4_ta1_floor_check.py --fpr 0.05
+python3 p4_ta1_floor_check.py --fpr 0.01
+```
+
+Outputs: `results/px4/px4_ta1_floor_check_summary_fpr05_complete_cruise.json` and `..._fpr01_...`,
+each with its per-attacker CSV.

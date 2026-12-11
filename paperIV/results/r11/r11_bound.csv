@@ -1,0 +1,9 @@
+T_anchor_s,loe,margins,fpr_thresholds,eps,delta,constraints,delta_cert_m,argmax_t_s,stride_steps,provenance
+0.5,1.0,corrected,0.01,0.01,0.05,anchor gate + D1 + D_sat (recalibrated at T_a),5.829,4.65,20,physics_model
+0.5,0.7,corrected,0.01,0.01,0.05,anchor gate + D1 + D_sat (recalibrated at T_a),5.766,5.1,20,physics_model
+0.5,1.0,empirical,0.01,0.01,0.05,anchor gate + D1 + D_sat (recalibrated at T_a),5.574,4.65,20,physics_model
+0.5,0.7,empirical,0.01,0.01,0.05,anchor gate + D1 + D_sat (recalibrated at T_a),5.512,5.1,20,physics_model
+1.0,1.0,corrected,0.01,0.01,0.05,anchor gate + D1 + D_sat (recalibrated at T_a),9.371,16.0,20,physics_model
+1.0,0.7,corrected,0.01,0.01,0.05,anchor gate + D1 + D_sat (recalibrated at T_a),9.27,16.0,20,physics_model
+1.0,1.0,empirical,0.01,0.01,0.05,anchor gate + D1 + D_sat (recalibrated at T_a),8.899,16.0,20,physics_model
+1.0,0.7,empirical,0.01,0.01,0.05,anchor gate + D1 + D_sat (recalibrated at T_a),8.798,16.0,20,physics_model

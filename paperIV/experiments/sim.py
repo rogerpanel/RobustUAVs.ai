@@ -379,7 +379,10 @@ def simulate(N, seed, *, w20=None, gnss=True, fault=True, attack="none",
         maxdev_after = np.where(t >= t0, np.maximum(maxdev_after, ap), maxdev_after)
 
     out = {"maxdev": maxdev, "maxdev_after": maxdev_after,
-           "S1": S1, "S2": S2, "S3": S3, "S4": S4, "SA": SA, "sat": sat, "umax": umax}
+           "S1": S1, "S2": S2, "S3": S3, "S4": S4, "SA": SA, "sat": sat, "umax": umax,
+           # scope flags of the proved budget (Prop. 2: no GNSS outage, constant LoE); read-only,
+           # they do not change any random stream or any other output
+           "outage_any": np.asarray(gnss) & out_on, "loe_any": np.asarray(fault) & loe_on}
     if record_r3:
         out["r3"] = np.array(r3_hist).T
     return out

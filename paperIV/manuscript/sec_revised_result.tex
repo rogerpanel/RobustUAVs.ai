@@ -16,8 +16,11 @@ block never used before (\nRevUndet{} undetected-attack missions).
   which its proof does not cover.
 \item \emph{What the bound certifies.} With the empirical budget, the floor at 5\% FPR
   is \nRevEmpFloorTen{} at $m=10$\,m and \nRevEmpFloorTwenty{} at $m=20$\,m.
-  With the LP budget it is \nRevLpFloorTen{} at both, so it certifies nothing
-  in the corridors we test.
+  With the LP budget it is \nRevLpFloorTen{} at both, so at $T_a=5$\,s it certifies nothing
+  in the corridors we test. Recalibrated at 1\,s ($\theta_{\mathrm{net}}=0$,
+  \cref{app:r11}), the LP budget is \nRElevenCertOne\,m and the floor
+  \nRElevenFloorOneFifteen{} at $m=15$\,m, with \nRElevenViol{} violations in
+  \nRElevenTests{} further tests.
 \item \emph{Limited power.} Of the \nRevEmpInformative{} informative tests,
   \nRevEmpFailInf{} saw an undetected failure: the revision is not refuted,
   nor confirmed tight.

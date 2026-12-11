@@ -1,0 +1,6 @@
+px4_ta1_floor_check_summary_fpr05/fpr01_complete_cruise.json: transcribed verbatim from the console
+output of paperIV/experiments/px4/run_r11_check.sh at commit 7393434, run on the PX4 server on
+2026-12-11 against its results/px4/ta1/ (missions.jsonl and series/*.npz), in the p4sitl:1 image:
+python 3.10.12, numpy 1.26.4, scipy 1.15.3. The per-attacker CSVs stay on the server (~/r11_px4).
+The same run's ta1 table reproduced px4_ta1_summary_complete_cruise.json as committed (worst
+D1+gate 3.159 m, stack+gate 2.443 m at 1 s) and calibration_ta1_complete_cruise.json.

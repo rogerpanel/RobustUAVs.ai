@@ -1,0 +1,4 @@
+Full run of r11_ta_floor.py --stage all --ta 1 0.5 --par 4, finished 2026-12-11 03:29 UTC
+on 4 cores in 1,234 s (about 21 min). numpy 2.5.5, scipy 1.18.1, Python 3.13.
+Inputs: the reviewed paper IV artifact (paperIV_reviewer.zip of 2026-12-11) with sim_scope_flags.patch.
+Seed block 130000-139999 (new). Every file in this folder is that run's output; nothing was edited.
