@@ -15,6 +15,12 @@ here = src.parent
 INPUT = re.compile(r"\\(?:input|floatinput|secinput)\{([^}]+)\}")
 
 
+RAW = src.read_text()
+ACM = "\\acmtrue" in RAW            # the conference wrapper: keep its branch and its moved sections
+mv = re.search(r"^\\moved\{([^}]*)\}", RAW, re.M)
+MOVED = set(mv.group(1).split(",")) if mv else set()
+
+
 def strip_comments(s):
     out = []
     for line in s.split("\n"):
@@ -27,6 +33,8 @@ def strip_comments(s):
 def expand(text):
     def one(m):
         name = m.group(1)
+        if not m.group(0).startswith("\\input") and name in MOVED:
+            return ""                     # this version shows it in the appendix instead
         if m.group(0).startswith("\\floatinput"):
             name = "float_" + name
         if m.group(0).startswith("\\secinput"):
@@ -49,7 +57,11 @@ def drop_acm(s):
     return s.replace("\\newif\\ifacm\\acmfalse\n", "")
 
 
-t = strip_comments(src.read_text())
+t = strip_comments(RAW)
+# the wrapper's switch for moved sections is resolved here, so its macros go
+t = re.sub(r"\\newcommand\{\\moved\}[^\n]*\n|\\renewcommand\{\\(?:secinput|floatinput)\}[^\n]*\n|"
+           r"^\\moved\{[^}]*\}\n", "", t, flags=re.M)
+t = t.replace("\\renewcommand{\\movedsummary}", "\\newcommand{\\movedsummary}")
 t = t.replace("\\input{numbers}", "@@NUMBERS@@")
 t = expand(t)
 # wrappers that only made sense with separate files
@@ -89,7 +101,8 @@ t = t.replace("@@NUMBERS@@", "% ---- measured numbers (generated from the result
 # bibliography
 bbl = src.with_suffix(".bbl").read_text()
 t = re.sub(r"\\bibliographystyle\{[^}]*\}\s*\\bibliography\{[^}]*\}", lambda m: bbl.rstrip("\n"), t)
-t = drop_acm(t).replace("\\movedsummary\n", "")
+if not ACM:
+    t = drop_acm(t).replace("\\movedsummary\n", "")
 dst.write_text(t)
 left = INPUT.findall(t)
 print(f"wrote {dst.name}: {len(t.splitlines())} lines, {len(nums)} number macros, "
