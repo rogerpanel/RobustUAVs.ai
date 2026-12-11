@@ -5,12 +5,17 @@
 %  numbers.tex and the generated tables with the journal article's supplement.
 %  \moved{...} lists the results subsections that go to the appendix here.
 % =====================================================================
-\documentclass[sigconf,anonymous,nonacm]{acmart}
+\documentclass[sigconf,anonymous]{acmart}
 \newif\ifacm\acmtrue
 \input{preamble}
 \renewcommand{\artifacturl}{\url{https://anonymous.4open.science/r/UAVs-Swarm-Attacks/}}
-\settopmatter{printacmref=false,printfolios=true}
-\renewcommand\footnotetextcopyrightpermission[1]{}
+\settopmatter{printfolios=true}
+\setcopyright{acmlicensed}
+\copyrightyear{2027}
+\acmYear{2027}
+\acmDOI{XXXXXXX.XXXXXXX}
+\acmConference[ASIA CCS '27]{ACM Asia Conference on Computer and Communications Security}{July 12--16, 2027}{Macau, China}
+\acmISBN{978-x-xxxx-xxxx-x/YYYY/MM}
 \pagestyle{plain}
 
 % results subsections moved to the appendix in this version
@@ -19,7 +24,7 @@
 \renewcommand{\secinput}[1]{\@ifundefined{moved@#1}{\input{sec_#1}}{}}
 \renewcommand{\floatinput}[1]{\@ifundefined{moved@#1}{\input{float_#1}}{}}
 \makeatother
-\moved{rq2,rq4,rq5,rq6,rq7,tab_r2,tab_scale}
+\moved{rq2,rq4,rq5,rq6,rq7,tab_r2,tab_scale,tab_quantifiers}
 \renewcommand{\movedsummary}{\subsection{Further Results: RQ2 and RQ4--RQ7}
 \label{sec:further}
 Five studies are reported in full in \cref{app:more}; we state their findings here.
@@ -90,6 +95,18 @@ staleness at the estimator and recalibrating the benign floor removed it. The mo
 therefore sit beneath any allocator without trusting the policy.
 \end{abstract}
 
+\begin{CCSXML}
+<ccs2012>
+<concept><concept_id>10002978.10003006</concept_id><concept_desc>Security and privacy~Systems security</concept_desc><concept_significance>500</concept_significance></concept>
+<concept><concept_id>10002978.10002986.10002990</concept_id><concept_desc>Security and privacy~Logic and verification</concept_desc><concept_significance>300</concept_significance></concept>
+<concept><concept_id>10010520.10010553.10010554</concept_id><concept_desc>Computer systems organization~Robotics</concept_desc><concept_significance>300</concept_significance></concept>
+<concept><concept_id>10010147.10010257.10010258.10010261.10010275</concept_id><concept_desc>Computing methodologies~Multi-agent reinforcement learning</concept_desc><concept_significance>300</concept_significance></concept>
+</ccs2012>
+\end{CCSXML}
+\ccsdesc[500]{Security and privacy~Systems security}
+\ccsdesc[300]{Security and privacy~Logic and verification}
+\ccsdesc[300]{Computer systems organization~Robotics}
+\ccsdesc[300]{Computing methodologies~Multi-agent reinforcement learning}
 \keywords{UAV swarms, GNSS jamming, reference monitor, runtime assurance, safe multi-agent
 reinforcement learning, task allocation, Byzantine resilience}
 \maketitle
@@ -123,6 +140,7 @@ standard estimator behaviour, and we report it together with the rule that close
 
 \section{Additional Results}
 \label{app:more}
+\input{float_tab_quantifiers}
 \input{float_tab_r2}
 \input{float_tab_scale}
 \input{sec_rq2}

@@ -220,23 +220,7 @@ $\rho_i\le\alpha_{(k')}$ for all $k'\ge k$, neighbourhoods in $G(t)$ are nested:
 \emph{difference} (chain) graph~\cite{hammer1990difference,mahadev1995threshold}.
 \Cref{tab:quantifiers} places the guarantee among those of safe RL.
 
-\begin{table*}[t]
-\centering\footnotesize
-\caption{Quantifiers on a learned constraint. ``Exogenous'' means the constraint set is
-driven by a process the agent does not control; here, by an adversary.}
-\label{tab:quantifiers}
-\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.2cm}@{}}
-\toprule
-\textbf{Quantifier} & \textbf{Representative methods} & \textbf{What is guaranteed} & \textbf{Compromised policy (A4)}\\
-\midrule
-In expectation & CPO, PPO-/PID-Lagrangian, MACPO~\cite{achiam2017cpo,stooke2020pid,gu2023macpo} & $\E[\sum_t\beta^t c_t]\le\bar c$ (discount $\beta$, cost budget $\bar c$), possibly after training & void\\
-High probability, state-wise & state-wise CPO and variants~\cite{zhao2024scpo,zhao2023statewise} & per-state constraint with probability $1-\delta$ & void\\
-Almost sure, own budget & Saut\'e RL, anytime-constrained RL~\cite{sootla2022saute,mcmahan2024anytime} & the agent's own cumulative cost never exceeds its budget & void\\
-Every step, specified safe set & shields, safety layers, CBFs~\cite{alshiekh2018shielding,elsayedaly2021marlshield,dalal2018safety,ames2019cbf} & state stays in a set fixed by a specification or known dynamics; no utility guarantee & holds\\
-\textbf{Every epoch, certificate-driven set} & \textbf{this work} & \textbf{(C) at every epoch for a set moved by an adversarial certificate; coverage maximal} & \textbf{holds}\\
-\bottomrule
-\end{tabularx}
-\end{table*}
+\floatinput{tab_quantifiers}
 
 \subsection{Problem Statement}
 \label{sec:problem}
