@@ -368,3 +368,37 @@ between the driver's switch to mission mode and PX4's take-off logic, independen
 of the attack. It also occurs on v1.17.0, where \nStRetried{} of \nStMissions{}
 missions needed a retry.
 
+
+\section{End-to-end Floor at Short Re-anchoring Intervals}
+\label{app:r11}
+This appendix details the last item of \cref{sec:revised}. We repeated the revised instantiation at $T_a=1$\,s and 0.5\,s on a new
+seed block, recalibrating every detector threshold, the anchor gate and the
+benign margins on missions flown at that interval, and computed $f(m)$ with
+the LP budget and no network delay ($\theta_{\mathrm{net}}=0$; with delay, the
+tube of \cref{eq:floor} is subtracted as before). \Cref{prop:certbudget} covers
+missions without a GNSS outage or an LoE onset (\nRElevenScopeOne{} of missions
+at 1\,s), so marginals, floor and test are restricted to them, and the remaining
+missions are reported separately as an empirical check
+(\code{results/r11/}).
+\begin{itemize}
+\item \emph{Budget.} Recalibrated at the interval, $\delta_{\mathrm{cert}}$ is
+  \nRElevenCertOne\,m at 1\,s and \nRElevenCertHalf\,m at 0.5\,s, below the
+  values of \cref{tab:boundta}, which use 5\,s thresholds.
+\item \emph{Floor.} At 1\,s, $f=\nRElevenFloorOneFifteen$ at $m=15$\,m and
+  \nRElevenFloorOneTwenty{} at 20\,m; at 0.5\,s, \nRElevenFloorHalfTen{} at
+  10\,m and \nRElevenFloorHalfFifteen{} at 15\,m. A 10\,m corridor at 1\,s is
+  still not certified ($f=\nRElevenFloorOneTen$). The ceiling near 0.98 is set
+  by the finite-sample p-box and $\epsilon$.
+\item \emph{Soundness.} 36 held-out attackers per interval, \nRElevenTests{}
+  tests and \nRElevenUndet{} undetected-attack missions gave \nRElevenViol{}
+  Holm-significant violations, and no test saw an undetected failure. The
+  largest undetected attack-only deviation was \nRElevenAdvMaxOne\,m at 1\,s and
+  \nRElevenAdvMaxHalf\,m at 0.5\,s in scope, and \nRElevenAdvMaxOut\,m outside it,
+  all within $\delta_{\mathrm{cert}}$. As in \cref{sec:revised}, the test
+  has limited power near the bound.
+\item \emph{PX4.} On the 1\,s SITL missions of \cref{sec:px4}, the largest
+  undetected attack-only deviation was \nPxRElevenAdvIn\,m in scope and
+  \nPxRElevenAdvOut\,m outside it, and at 1\% and 5\% FPR none of
+  \nPxRElevenInformative{} informative points exceeded the linear-loop floor.
+  This is a consistency check, not a certificate for PX4.
+\end{itemize}
