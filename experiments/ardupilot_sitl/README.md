@@ -46,6 +46,13 @@ instances run at a time. The stock arm flies the calibration set and the
 held-out-seed block; the patched arm flies the full calibration and
 validation sets.
 
+Before the campaign, seven probe flights on seed 30 (not a campaign seed) were
+used to debug the harness; they are not analysed. They showed that the stock
+binary, attacked at theta = 0.9 s and 15 m/s, raises ArduPilot's EKF-variance
+failsafe and lands before the first waypoint, so for the stock arm mission
+completion is reported next to the error figures. A stock flight that ends
+this way has started and is not repeated.
+
 ## Reproduce
 
     git clone --depth 1 -b Copter-4.5.7 https://github.com/ArduPilot/ardupilot stock
@@ -56,4 +63,6 @@ validation sets.
     (cd patched && git apply <repo>/patches/ardupilot_copter-4.5.7_generation_time_fusion.patch && ./waf copter)
     python run_campaign_ap.py --build patched --arm patched --set sat-calibration --out runs/apP --jobs 3
     python run_campaign_ap.py --build patched --arm patched --set sat-validation  --out runs/apP --jobs 3
+    python run_campaign_ap.py --build stock --arm stock --set sat-calibration --out runs/apS --jobs 3
+    python run_campaign_ap.py --build stock --arm stock --set sat-validation --seeds 40,41,42,43 --out runs/apS --jobs 3
     python ../px4_sitl/analyse_sat.py --raw runs/apP --suffix apP

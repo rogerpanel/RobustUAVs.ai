@@ -30,6 +30,7 @@ def main() -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--jobs", type=int, default=3)
     ap.add_argument("--set", choices=["sat-calibration", "sat-validation"], required=True)
+    ap.add_argument("--seeds", default="", help="comma-separated subset of seeds (default: all)")
     a = ap.parse_args()
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     slots: Queue = Queue()
@@ -61,6 +62,9 @@ def main() -> int:
         return tag, line
 
     todo = {"sat-calibration": pc.jobs_sat_calibration, "sat-validation": pc.jobs_sat_validation}[a.set]()
+    if a.seeds:
+        keep = {int(x) for x in a.seeds.split(",")}
+        todo = [j for j in todo if j[3] in keep]
     with ThreadPoolExecutor(a.jobs) as ex:
         list(ex.map(run, todo))
     return 0
