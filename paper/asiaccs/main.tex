@@ -494,7 +494,7 @@ ordinary differential equations~\cite{chen2018neuralode} admit the Gr\"onwall-ty
 argument~\cite{yan2020robustnode} that we adopt. All of these bound the output
 of a model. For sequential decisions, CROP certifies a cumulative-reward lower
 bound under state perturbation~\cite{wu2022crop}, CARRL certifies robust
-actions~\cite{everett2021carrl}, reachability tools bound trajectories of
+actions~\cite{lutjens2019carrl}, reachability tools bound trajectories of
 neural-network-controlled systems~\cite{ivanov2019verisig,tran2020nnv}, and
 control-theoretic work establishes safety under sensor false-data
 injection~\cite{li2022lqg}. CROP is the nearest analogue to a certified mission
@@ -1612,7 +1612,7 @@ Table~\ref{tab:notation} is the single reference for mathematical symbols.
 estimate. In the PX4 autopilot family used throughout this paper, the EKF
 fuses fixes from the GNSS receiver, IMU measurements and barometric height,
 weighting
-each sensor according to its expected noise~\cite{kong2024px4ekf}, and the
+each sensor according to its expected noise~\cite{meier2015px4}, and the
 flight controller steers to keep the estimate on the planned route. The loop is
 only as good as its freshest trustworthy input: if GNSS is denied, the EKF
 coasts on inertial data and its position error grows with time. The loop is
