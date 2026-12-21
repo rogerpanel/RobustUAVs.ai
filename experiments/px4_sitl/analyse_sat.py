@@ -64,10 +64,14 @@ def group_of(r):
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--raw")
+    ap.add_argument("--suffix", default="sat",
+                    help="sat: the main campaign (airframe a); satB: the transfer campaign on the "
+                         "second airframe, which is also tested against the rate frozen from 'sat'")
     a = ap.parse_args()
+    SUF = a.suffix
     if a.raw:
         ac.reduce_raw(Path(a.raw))
-    tags = sorted(p.stem for p in SERIES.glob("*_sat.json"))
+    tags = sorted(p.stem for p in SERIES.glob(f"*_{SUF}.json"))
     if not tags:
         print("no saturating-attacker runs in results/px4_sitl/series")
         return 1
@@ -118,10 +122,19 @@ def main() -> int:
         r["within_tube_cl"] = int(r["attr_route_dev_max_m"] <= r["rho_cl_m"])
         r["within_tube_hover"] = int(r["attr_route_dev_max_m"] <= r["rho_hover_m"])
         r["est_within_delta_hover"] = int(r["attr_est_err_max_m"] <= r["delta_hover_m"])
+    # Transfer test: the rate frozen from the main campaign, applied unchanged to
+    # every attacked flight of this campaign (none of which chose it).
+    frozen = None
+    if SUF != "sat":
+        frozen = json.load(open(OUT / "px4_sat_headline.json"))["gamma_cl_m_s"]
+        for r in att:
+            r["est_within_delta_frozen"] = int(r["attr_est_err_max_m"] <= frozen * r["budget_s"])
+            r["within_tube_frozen"] = int(r["attr_route_dev_max_m"] <= frozen * r["budget_s"] * AMP)
+            r["raw_within_tube_frozen"] = int(r["route_dev_max_m"] <= frozen * r["budget_s"] * AMP)
 
     fields = sorted({k for r in rows for k in r}, key=lambda k: (k not in (
         "tag", "group", "kind", "theta_s", "speed_m_s", "seed", "route", "horizon_ms", "status"), k))
-    with open(OUT / "px4_sat_runs.csv", "w", newline="") as fh:
+    with open(OUT / f"px4_{SUF}_runs.csv", "w", newline="") as fh:
         wr = csv.DictWriter(fh, fieldnames=fields); wr.writeheader(); wr.writerows(rows)
 
     def block(rs):
@@ -152,7 +165,7 @@ def main() -> int:
             b = block([r for r in att if r["group"] == g and r["theta_s"] == th])
             if b:
                 summ.append({"group": g, "theta_s": th, **b})
-    with open(OUT / "px4_sat_summary.csv", "w", newline="") as fh:
+    with open(OUT / f"px4_{SUF}_summary.csv", "w", newline="") as fh:
         wr = csv.DictWriter(fh, fieldnames=list(summ[0])); wr.writeheader(); wr.writerows(summ)
 
     n = len(cal)
@@ -174,6 +187,12 @@ def main() -> int:
         "benign_ev_fused_fraction_min": min((r["ev_pos_fused_fraction"] for r in rows
                                              if r["kind"] == "benign" and r.get("ev_pos_fused_fraction") is not None),
                                             default=None),
+        "transfer": None if frozen is None else {
+            "frozen_gamma_m_s": frozen, "flights": len(att),
+            "est_within_delta_frozen": sum(r["est_within_delta_frozen"] for r in att),
+            "within_tube_frozen": sum(r["within_tube_frozen"] for r in att),
+            "raw_within_tube_frozen": sum(r["raw_within_tube_frozen"] for r in att),
+            "ratio_budget_max_m_s": max(r["ratio_budget_m_s"] for r in att)},
         "attack_flights": len(att), "calibration_flights": n, "validation_flights": len(val),
         "gamma_cl_m_s": gamma_cl, "gamma_cl_realised_m_s": gamma_cl_realised,
         "gamma_cl_by_speed": by_speed, "gamma_hover_m_s": GAMMA_HOVER,
@@ -191,7 +210,7 @@ def main() -> int:
         "margin_at_cap_cl_m": round(gamma_cl * AMP * tau_lin, 2),
         "gamma_req_10m_m_s": round(10 / (AMP * H * 0.25), 2),
     }
-    json.dump(head, open(OUT / "px4_sat_headline.json", "w"), indent=1)
+    json.dump(head, open(OUT / f"px4_{SUF}_headline.json", "w"), indent=1)
 
     wins, pairs = [], []
     for r in att:
@@ -226,7 +245,7 @@ def main() -> int:
                                        "measured_route_dev_attr_m": r["attr_route_dev_max_m"],
                                        "within_tube": r["within_tube_cl"]}},
             "empirical": {"mcr": float(r["completed"]), "n_flights": 1}})
-    for name, xs in (("px4_sat_windows.jsonl", wins), ("px4_sat_pairings.jsonl", pairs)):
+    for name, xs in ((f"px4_{SUF}_windows.jsonl", wins), (f"px4_{SUF}_pairings.jsonl", pairs)):
         with open(OUT / name, "w") as fh:
             for x in xs:
                 fh.write(json.dumps(x) + "\n")

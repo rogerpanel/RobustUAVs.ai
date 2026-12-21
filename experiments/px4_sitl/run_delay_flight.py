@@ -115,6 +115,13 @@ def write_params(etc: Path, a) -> None:
         ("COM_DL_LOSS_T", 300), ("COM_ARM_WO_GPS", 1),
         ("COM_DISARM_PRFLT", -1), ("SIM_BAT_DRAIN", 80000), ("COM_LOW_BAT_ACT", 0), ("SDLOG_MODE", 1),
     ]
+    if getattr(a, "airframe", "a") == "b":
+        # Second airframe: a 2.5 kg quadrotor with longer arms, 2.4x the inertia,
+        # lower thrust-to-weight (1.63 against 2.04) and twice the drag coefficient.
+        # Controller and estimator gains are left at the PX4 defaults.
+        p += [("SIH_MASS", 2.5), ("SIH_IXX", 0.06), ("SIH_IYY", 0.06), ("SIH_IZZ", 0.10),
+              ("SIH_L_ROLL", 0.3), ("SIH_L_PITCH", 0.3), ("SIH_T_MAX", 10.0),
+              ("SIH_Q_MAX", 0.25), ("SIH_KDV", 0.6)]
     with open(etc / "init.d-posix" / "px4-rc.params", "a") as fh:
         fh.write("\n# --- run_delay_flight.py ---\n")
         for k, v in p:
@@ -141,6 +148,9 @@ def main() -> int:
                     help="margin: a fixed extra delay min(theta,s)-B_MAX-GUARD on every malicious "
                          "hop; saturating: each malicious hop is topped up to theta-GUARD, the "
                          "largest residual that still evades (uses the whole budget)")
+    ap.add_argument("--airframe", choices=["a", "b"], default="a",
+                    help="a: the 1 kg SIH quadrotor of the main campaign; b: a 2.5 kg quadrotor "
+                         "with lower thrust-to-weight, used for the transfer campaign")
     ap.add_argument("--instance", type=int, default=0)
     ap.add_argument("--speed-factor", type=float, default=4.0)
     ap.add_argument("--timeout", type=float, default=900.0, help="wall seconds")
@@ -166,7 +176,7 @@ def main() -> int:
                              "-w", str(run / "rootfs"), str(run / "etc")],
                             env=env, stdout=log, stderr=subprocess.STDOUT,
                             stdin=subprocess.DEVNULL, start_new_session=True)
-    meta = {"tag": a.tag, "arm": a.arm, "theta_s": a.theta, "speed_m_s": a.speed,
+    meta = {"tag": a.tag, "airframe": a.airframe, "arm": a.arm, "theta_s": a.theta, "speed_m_s": a.speed,
             "seed": a.seed, "horizon_ms": a.horizon_ms, "attacker_extra_per_hop_s": extra,
             "H": len(MAL_HOPS) if a.theta > 0 else 0, "fix_sigma_m": FIX_SIGMA_M,
             "report_period_s": REPORT_PERIOD_S, "route": a.route, "attacker": a.attacker, "circuit_ne_m": circuit,

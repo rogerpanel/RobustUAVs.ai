@@ -114,6 +114,7 @@ def main() -> int:
     ap.add_argument("--px4", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--jobs", type=int, default=3)
+    ap.add_argument("--airframe", choices=["a", "b"], default="a")
     ap.add_argument("--set", choices=["margin", "sat-calibration", "sat-validation"], default="margin",
                     help="margin: the first campaign (three estimators, fixed-margin attacker); "
                          "sat-*: saturating attacker, generation-time fusion")
@@ -126,7 +127,7 @@ def main() -> int:
     def run(job):
         arm, th, v, seed, hz, kind, route, attacker = (tuple(job) + ("rect", "margin"))[:8]
         tag = (f"{arm}_th{th:g}_v{v:g}_s{seed}_h{hz:g}" + ("" if route == "rect" else f"_r{route}")
-               + ("" if attacker == "margin" else "_sat"))
+               + ("" if attacker == "margin" else ("_sat" if a.airframe == "a" else "_satB")))
         meta = out / f"{tag}.json"
         if meta.exists() and json.load(open(meta)).get("status", "").startswith(("ok", "aborted", "flight")):
             return tag, "cached"
@@ -139,7 +140,7 @@ def main() -> int:
                 r = subprocess.run([sys.executable, str(HERE / "run_delay_flight.py"),
                                     "--px4", a.px4, "--out", str(out), "--tag", tag,
                                     "--arm", arm, "--theta", str(th), "--speed", str(v),
-                                    "--seed", str(seed), "--horizon-ms", str(hz), "--route", route, "--attacker", attacker,
+                                    "--seed", str(seed), "--horizon-ms", str(hz), "--route", route, "--attacker", attacker, "--airframe", a.airframe,
                                     "--instance", str(inst), "--timeout", "420"],
                                    capture_output=True, text=True)
                 line = (r.stdout.strip().splitlines() or ["?"])[-1]

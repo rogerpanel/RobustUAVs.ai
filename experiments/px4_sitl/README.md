@@ -124,3 +124,37 @@ or attempted and is not analysed, with the reason:
   attacked, all in validation sets, and two benign) never armed in nine or
   more attempts and are absent, which is why 97 rather than 100 validation
   flights are analysed.
+
+## Transfer campaign on a second airframe (protocol fixed before flying)
+
+This section was committed before any flight of the second airframe was
+flown, apart from two probe flights (seed 30, not part of any set) that
+checked the vehicle takes off and completes the circuit.
+
+**Airframe B** (`--airframe b`): a 2.5 kg quadrotor with 0.3 m arms, inertia
+0.06/0.06/0.10 kg m^2, 10 N per motor (thrust-to-weight 1.63 against 2.04) and
+drag coefficient 0.6, against the 1 kg, 0.2 m, 0.025/0.025/0.03 kg m^2, 5 N,
+0.3 vehicle of the main campaign. Estimator, controller gains, attacker,
+routes, seeds, grids and analysis are those of the main campaign, unchanged.
+
+```bash
+python experiments/px4_sitl/run_campaign.py --px4 $PX4_BUILD --out $RAW_B --set sat-calibration --airframe b --jobs 3
+python experiments/px4_sitl/run_campaign.py --px4 $PX4_BUILD --out $RAW_B --set sat-validation  --airframe b --jobs 3
+python experiments/px4_sitl/analyse_sat.py --raw $RAW_B --suffix satB
+```
+
+Two questions, each with its test fixed here:
+
+1. **Does the constant transfer?** The rate calibrated on airframe A
+   (`gamma_cl_m_s` in `px4_sat_headline.json`) is applied unchanged to every
+   attacked flight of airframe B. Reported: the number of flights whose
+   attributable estimate error is within `gamma * H * theta`, the number whose
+   attributable and raw route deviation are within the tube, and the largest
+   ratio. A ratio above the frozen rate means the constant does not transfer
+   and is reported as such.
+2. **Does the procedure transfer?** Airframe B is calibrated on its own
+   seeds 37-39 and its own rate is tested on its held-out sets, exactly as for
+   airframe A.
+
+Launch failures are handled by the rule above: repeated only for a failure
+before take-off, with every excluded run listed.

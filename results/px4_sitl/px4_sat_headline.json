@@ -12,6 +12,7 @@
  "attack_without_benign_pair": [],
  "benign_flights": 171,
  "benign_ev_fused_fraction_min": 1.0,
+ "transfer": null,
  "attack_flights": 133,
  "calibration_flights": 36,
  "validation_flights": 97,
