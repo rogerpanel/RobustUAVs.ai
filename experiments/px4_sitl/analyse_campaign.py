@@ -69,7 +69,39 @@ def reduce_raw(raw: Path) -> None:
             slim["report_delay_mean_s"] = round(st.fmean(r["delay_s"] for r in cruise), 4)
             slim["report_delay_max_s"] = round(max(r["delay_s"] for r in cruise), 4)
             slim["max_hop_residual_s"] = round(max(r["max_hop_residual_s"] for r in cruise), 4)
-        if ulg.exists() and t0 is not None:
+        binlog = raw / f"{tag}.BIN"
+        if binlog.exists() and t0 is not None:
+            # ArduPilot dataflash log: SIM2 = simulator truth, XKF1 = EKF3 state
+            from pymavlink import mavutil
+            lg = mavutil.mavlink_connection(str(binlog))
+            T, E, F = [], [], []
+            while True:
+                mm = lg.recv_match(type=["SIM2", "XKF1", "XKF4"])
+                if mm is None:
+                    break
+                ty = mm.get_type()
+                if ty == "SIM2":
+                    T.append((mm.TimeUS * 1e-6, mm.PN, mm.PE, mm.VN, mm.VE))
+                elif mm.C == 0 and ty == "XKF1":
+                    E.append((mm.TimeUS * 1e-6, mm.PN, mm.PE))
+                elif mm.C == 0:
+                    F.append((mm.TimeUS * 1e-6, mm.TS & 1))
+            T, E, F = np.array(T), np.array(E), np.array(F)
+            end = t1 if t1 is not None else float(min(T[-1, 0], E[-1, 0]))
+            grid = np.arange(t0, end, 0.2)
+            cols = [grid] + [np.interp(grid, T[:, 0], T[:, i]) for i in (1, 2, 3, 4)] \
+                          + [np.interp(grid, E[:, 0], E[:, i]) for i in (1, 2)]
+            k = (F[:, 0] >= t0) & (F[:, 0] <= end)
+            slim["ev_pos_fused_fraction"] = round(float(1.0 - F[k, 1].mean()), 4) if k.any() else None
+            slim["px4_messages"] = [s for ts, s in meta.get("statustext", []) if t0 <= ts <= end + 5
+                                    and any(w in s for w in ("ailsafe", "EKF", "variance"))][:6]
+            slim.pop("statustext", None)
+            with gzip.open(SERIES / f"{tag}.csv.gz", "wt", newline="") as fh:
+                wr = csv.writer(fh)
+                wr.writerow(["t_s", "true_n", "true_e", "true_vn", "true_ve", "est_n", "est_e"])
+                for row in zip(*cols):
+                    wr.writerow([f"{x:.3f}" for x in row])
+        elif ulg.exists() and t0 is not None:
             u = ULog(str(ulg), ["vehicle_local_position", "vehicle_local_position_groundtruth",
                                 "estimator_status_flags"])
             e = u.get_dataset("vehicle_local_position").data
@@ -152,7 +184,7 @@ def main() -> int:
     if a.raw:
         reduce_raw(Path(a.raw))
     # flights of the saturating-attacker campaign are analysed by analyse_sat.py
-    tags = sorted(p.stem for p in SERIES.glob("*.json") if not p.stem.endswith(("_sat", "_satB")))
+    tags = sorted(p.stem for p in SERIES.glob("*.json") if not p.stem.endswith(("_sat", "_satB", "_apS", "_apP")))
     if not tags:
         print("no reduced runs in results/px4_sitl/series; run with --raw first")
         return 1
