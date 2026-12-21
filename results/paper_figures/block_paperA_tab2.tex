@@ -7,11 +7,11 @@
 \midrule
 Residual budget $\Delta(\theta)$ & $H\min(\theta,s)$, $H{=}2$, $s{=}5$\,s; measured cap $4.84$\,s & harness\\
 Benign residual ceiling & $0.178$\,s (lower window edge) & harness\\
-Interface rate $\gamma$ & $1.625$\,m/s (supremum, 674 samples); kinematic fallback $15$\,m/s & real flights\\
-Interface domain $\tau_{\mathrm{lin}}$ & $2$\,s of hidden delay & real flights\\
+Interface rate $\gamma_{\mathrm{cl}}$ & $3.39$\,m/s (largest of 36 calibration flights, saturating delay attacker, cruise $5$--$15$\,m/s) & SITL\\
+Reference rates & $1.625$\,m/s (hover supremum, 674 samples); kinematic $15$\,m/s & real flights\\
+Interface domain $\tau_{\mathrm{lin}}$ & $1.8$\,s of residual budget (largest calibrated) & SITL\\
 Lipschitz constant $L$ & trajectory maximum $1.181$ (random states $1.01$) & trained model\\
 Amplification $e^{LT_c}$ & $3.26$ at $T_c{=}1$\,s & derived\\
-$\gamma$ on forwarding delay & $2.98$\,m/s (cruise $5$--$15$\,m/s, generation-time fusion) & SITL\\
-Closed-loop amplification & $1.28$ (route deviation over estimate error) & SITL\\
+Closed-loop amplification & at most $2.83$ (route deviation over estimate error, 133 flights) & SITL\\
 \bottomrule
 \end{tabularx}

@@ -73,3 +73,54 @@ needs; `git -C platforms/nuttx/NuttX/nuttx tag nuttx-10.3.0` fixes the build.
 | `px4_delay_gamma.csv` | delay-to-position rate per arm and airspeed |
 | `px4_delay_headline.json` | the numbers the paper quotes |
 | `px4_delay_windows.jsonl`, `px4_delay_pairings.jsonl` | schema-valid `AttackWindow` and `CrossLayerPairing` records with `pairing_basis = measured_same_platform` |
+
+## Calibrate-then-validate campaign (saturating attacker)
+
+The certified interface rate is calibrated and tested on a second campaign in
+which each malicious hop holds every report until its residual is 5 ms below
+the threshold (`--attacker saturating`), which spends essentially the whole
+hidden budget `H * theta`.
+
+| Set | Flights (attacked) | Seeds | Airspeeds (m/s) | Route | Thresholds (s) |
+|---|---|---|---|---|---|
+| calibration | 36 | 37-39 | 5, 10, 15 | rectangle | 0.25, 0.5, 0.75, 0.9 |
+| held-out seeds | 48 | 40-43 | 5, 10, 15 | rectangle | same |
+| off-grid speeds | 16 | 44, 45 | 7.5, 12.5 | rectangle | same |
+| held-out route | 24 | 46, 47 | 5, 10, 15 | zigzag | same |
+| off-grid thresholds | 12 | 48, 49 | 5, 10, 15 | rectangle | 0.375, 0.625 |
+
+Every attacked flight is paired with benign flights of the same seed, airspeed
+and route. The interface ratio of a flight is its largest attributable
+estimate error over the cruise divided by `H * theta`; the calibrated rate is
+the largest ratio over the calibration set, and the validation sets test
+`error <= rate * H * theta` and `route deviation <= rate * H * theta * exp(L*T_c)`.
+
+```bash
+python experiments/px4_sitl/run_campaign.py --px4 $PX4_BUILD --out $RAW --set sat-calibration --jobs 3
+python experiments/px4_sitl/run_campaign.py --px4 $PX4_BUILD --out $RAW --set sat-validation  --jobs 3
+python experiments/px4_sitl/analyse_sat.py --raw $RAW
+```
+
+Outputs: `px4_sat_runs.csv`, `px4_sat_summary.csv`, `px4_sat_headline.json`,
+`px4_sat_pairings.jsonl`, `px4_sat_windows.jsonl`, and reduced series under
+`series/*_sat.*`.
+
+### Runs that are not in the analysis
+
+`results/px4_sitl/px4_sat_excluded_runs.csv` lists every run that was flown
+or attempted and is not analysed, with the reason:
+
+* **Overloaded batch (309 runs, discarded in full).** The first pass ran five
+  simulator instances on a four-core host. Lockstep simulation fell behind,
+  the estimator dropped external-vision reports in benign and attacked flights
+  alike (fused fraction below 1 in 19 benign and 54 attacked flights, which
+  never happens otherwise), and two flights disarmed on a sensor timeout. The
+  whole batch was discarded and the campaign re-flown with `--jobs 3`; in the
+  re-flown campaign the fused fraction is 1.0 in every flight. Do not run more
+  instances than cores minus one.
+* **Launch failures.** A run that fails before take-off is repeated; a run is
+  never repeated for anything that happens in the air. Four runs (one benign)
+  armed but did not leave the ground and were flown again. Five runs (three
+  attacked, all in validation sets, and two benign) never armed in nine or
+  more attempts and are absent, which is why 97 rather than 100 validation
+  flights are analysed.

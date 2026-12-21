@@ -89,8 +89,7 @@ most $\SatGamma$\,m/s over $\SatCalN$ flights, against a kinematic worst case
 of $15$\,m/s. Because this rate is measured rather than proved, the guarantee
 is conditional, and we test it on $\SatValN$ flights that played no part in
 the calibration, with unseen seeds, airspeeds, thresholds and a different
-route: the error bound holds in $\SatValEst$ of them and the certified tube in
-$\SatValTube$. A rate taken from real jamming and spoofing flights in hover
+route: the error bound and the certified tube hold in all of them. A rate taken from real jamming and spoofing flights in hover
 would have been \SatGammaRatio{} times too low, and an estimator that fuses on
 arrival or rejects late reports loses the route. Under the stated conditions,
 the composed defence certifies a non-empty detector window where neither layer
@@ -159,8 +158,7 @@ and take the largest rate over $\SatCalN$ calibration flights,
 $\gamma_{\mathrm{cl}}=\SatGamma$\,m/s. We then test the calibrated bound on
 $\SatValN$ flights that had no part in choosing it: held-out seeds, airspeeds
 and thresholds off the calibration grid, and a different route. The bound on
-estimate error holds in $\SatValEst$ of them and the certified tube in
-$\SatValTube$. The hover rate would have failed, with the estimate error above
+estimate error and the certified tube both hold in every one. The hover rate would have failed, with the estimate error above
 its bound in $\SatAllHoverEstMiss$ of the $\SatAttack$ attacked flights, and an
 estimator that ignores generation timestamps loses the route altogether. Under
 the calibrated rate, the detector's default setting ($\theta=0.25$\,s in the
@@ -1291,24 +1289,50 @@ estimate error. Only the first row chose $\gamma_{\mathrm{cl}}$.}
 \input{figures/block_sat_tab.tex}
 \end{table}
 
-%%RESULTS%%
+\emph{Results.} All $\SatCalN$ calibration flights complete the circuit, and
+their largest ratio gives $\gamma_{\mathrm{cl}}=\SatGamma$\,m/s. The maximum
+per airspeed is $\SatGammaFive$, $\SatGammaTen$ and $\SatGammaFifteen$\,m/s at
+$5$, $10$ and $15$\,m/s, so the rate does not grow with airspeed as the
+kinematic bound would suggest. It is $\SatGammaRatio$ times the hover-fitted
+rate, and the hover rate is refuted as a closed-loop bound: the attributable
+estimate error exceeds $\gamma_{\mathrm{hov}}H\theta$ in $\SatAllHoverEstMiss$ of
+the $\SatAttack$ attacked flights. On the held-out flights
+(Table~\ref{tab:sat}) both inequalities hold in all $\SatValN$, across unseen
+seeds, airspeeds, route and thresholds, and every flight completes. The margin
+on the first inequality is thin, since the largest held-out ratio is
+$\SatValRatio$\,m/s against the calibrated $\SatGamma$; the second has room,
+with the route deviation at most $\SatTubeUse\%$ of the certified tube and at
+most $\SatAmp$ times the estimate error, under the certified $e^{LT_c}=3.26$.
+Two features of the data qualify the linear model. The ratio grows with the
+budget (median $0.76$\,m/s at $\theta=0.25$\,s, $2.38$\,m/s at $0.9$\,s), so
+$\gamma_{\mathrm{cl}}H\theta$ is conservative below the cap and says nothing
+above it. And most of the error is the cost of tolerating the age, not of the
+delay itself: against a benign flight at the \emph{same} horizon the error is
+at most $\SatAttackOnly$\,m, against $\SatEstMax$\,m attributable.
 
-\emph{Other estimators.} A first campaign of \SitlFlights{} flights, with the
-fixed-margin attacker and thresholds up to $1$\,s, compared two alternatives to
-generation-time fusion (Table~\ref{tab:sitl}, Appendix~\ref{app:supp}). Fusing
-on arrival breaks the bound: a stale report is fused as if current, the fitted
-rate is about \SitlGammaArr\,m/s at every airspeed, above even the kinematic
-rate, and the circuit is completed in \SitlArrDoneQ, \SitlArrDoneH{} and
-\SitlArrDoneO{} flights at $\theta=0.25$, $0.5$ and $1$\,s.
-Eq.~\eqref{eq:staleness} bounds the staleness of a report, not the response of
-a loop that fuses it at the wrong time, so it is not a safe fallback for such
-an estimator. A freshness check, which fuses at generation time but keeps the
-benign horizon, is unaffected at $\theta=0.25$\,s; at $\theta\ge0.5$\,s it
-rejects every report, the estimator loses aiding within seconds, and no flight
-completes (\SitlStrDoneH{} and \SitlStrDoneO). The check turns a tolerable
+\emph{Other estimators.} A first campaign of \SitlFlights{} flights with the
+fixed-margin attacker compared two alternatives to generation-time fusion
+(Table~\ref{tab:sitl}, Appendix~\ref{app:supp}). Fusing on arrival breaks the
+bound: the fitted rate is about \SitlGammaArr\,m/s at every airspeed, above
+the kinematic rate, so Eq.~\eqref{eq:staleness} is no fallback for such an
+estimator. A freshness check that keeps the benign horizon rejects every
+report at $\theta\ge0.5$\,s and no flight completes: it turns a tolerable
 delay into denial, as argued in \S\ref{sec:adversary}.
 
-%%LIMITS%%
+\emph{Limits.} Calibration and validation share one simulator, airframe and
+estimator, so the result is that the bound transfers across seeds, speeds,
+routes and thresholds on this stack, not that $\gamma_{\mathrm{cl}}$ holds on
+another vehicle; a deployment must repeat the calibration. The coverage
+statement assumes a new flight is exchangeable with the calibration flights,
+which a different threshold mix or airframe would break. Of $\SatRuns$
+scheduled flights, $\SatNotStarted$ ($3$ attacked, all held-out, and $2$
+benign) never armed after repeated attempts and are not analysed, and four that
+armed but did not leave the ground (one benign) were flown again; a flight was
+repeated only for a failure before take-off, never for what happened in the
+air. An earlier batch run with more simulator instances than processor cores
+dropped reports in benign flights as well and was discarded in full; the artifact lists
+it. The delivery time of the mission slips by up to
+$\SatSlipMax$\,s under attack, which the certificate does not bound.
 
 \subsection{Dominance over Single-Layer Baselines}
 \label{sec:dominance}
@@ -1411,12 +1435,10 @@ its flight can be represented together, and proved on its objects a conditional
 guarantee that chains a detector's operating point to the corridor it can
 certify. Among the configurations compared, only the composed guarantee
 certifies a non-empty detector window against an evading attacker: up to
-$\SatEdgeTen$\,s for a $10$\,m corridor, never above $\SatCap$\,s, and
-containing the default setting for every corridor of $\SatMinMargin$\,m or
+$\SatEdgeTen$\,s for a $10$\,m corridor, containing the default setting for every corridor of $\SatMinMargin$\,m or
 more, at a rate calibrated in closed loop on the attack class and tested on
-held-out flights. The binding constraint is the measurement of how attacks
-propagate into state error, and the result is as strong as its calibration
-(\S\ref{sec:scope}, \S\ref{sec:sitl}).
+held-out flights. The result is as strong as that calibration
+(\S\ref{sec:sitl}).
 
 \ifanon\else
 
@@ -1470,7 +1492,7 @@ tests. This
 discipline exposed two of our own measurement errors before publication: a
 sweep harness that accumulated across operating points, and a set of bus-attack
 labels that are not machine-readable per scenario, which we therefore derive
-and flag rather than guess. We intend to submit the artifact for evaluation.
+and flag rather than guess. The closed-loop campaign is released per flight, calibration and held-out sets alike, with a list of every run that was flown and is not analysed and the reason. We intend to submit the artifact for evaluation.
 \ifanon
 An anonymised copy of the artifact is available for review at
 \url{https://anonymous.4open.science/r/From-Wire-to-Flight-UAVs/}; it will be
@@ -1790,6 +1812,14 @@ beyond hover, are the most valuable addition to it.
 
 \section{Supplementary Material to the Evaluation}
 \label{app:supp}
+\emph{Estimator alternatives in the first campaign.} With arrival-time
+fusion a stale report is fused as if current, and the circuit is completed in
+\SitlArrDoneQ, \SitlArrDoneH{} and \SitlArrDoneO{} flights at $\theta=0.25$,
+$0.5$ and $1$\,s. The freshness check fuses at generation time but keeps the
+benign horizon; it is unaffected at $\theta=0.25$\,s, and at $\theta\ge0.5$\,s
+the estimator loses aiding within seconds (\SitlStrDoneH{} and \SitlStrDoneO{}
+flights complete).
+
 \emph{Realised floors.} The campaign also supports an empirical comparison. For each run we compute the
 floor implied by the undetected delay that the campaign attacker actually
 realised, rather than by the worst-case budget. This realised floor averages
@@ -2089,7 +2119,12 @@ $b_{\mathrm{IMU}}$ with which to evaluate Eq.~\eqref{eq:gamma_quad} there, so
 Eq.~\eqref{eq:thetastar} caps the edge at $\tau_{\mathrm{lin}}/H=\SatCap$\,s and
 we certify nothing above it.
 
-%%CRUISE%%
+\emph{Effect of closed-loop cruise.} The hover fit understates the rate in
+closed-loop cruise (\S\ref{sec:sitl}): the calibrated
+$\gamma_{\mathrm{cl}}=\SatGamma$\,m/s is $\SatGammaRatio$ times
+$\gamma_{\mathrm{hov}}$, and the per-flight ratio rises with the budget, so the
+linear form is an upper envelope on $[0,\tau_{\mathrm{lin}}]$ fixed by its
+largest calibrated budget and must not be extrapolated.
 
 % =====================================================================
 \section{Proof of Theorem~\ref{thm:main}}

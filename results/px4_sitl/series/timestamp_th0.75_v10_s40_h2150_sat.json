@@ -1,0 +1,60 @@
+{
+"tag": "timestamp_th0.75_v10_s40_h2150_sat",
+"arm": "timestamp",
+"theta_s": 0.75,
+"speed_m_s": 10.0,
+"seed": 40,
+"horizon_ms": 2150.0,
+"attacker_extra_per_hop_s": 0.5650000000000001,
+"H": 2,
+"fix_sigma_m": 0.3,
+"report_period_s": 0.2,
+"route": "rect",
+"attacker": "saturating",
+"circuit_ne_m": [
+[
+0.0,
+0.0
+],
+[
+300.0,
+0.0
+],
+[
+300.0,
+200.0
+],
+[
+0.0,
+200.0
+],
+[
+0.0,
+0.0
+]
+],
+"cruise_alt_m": 30.0,
+"status": "ok",
+"wp_reached_s": {
+"0": 61.476,
+"1": 95.08,
+"2": 118.956,
+"3": 152.496,
+"4": 177.82,
+"5": 221.356
+},
+"first_cruise_seq": 1,
+"last_cruise_seq": 4,
+"home_latlon": [
+30.0,
+90.0
+],
+"wall_s": 66.7,
+"cruise_reports": 582,
+"attacker_delay_mean_s": 1.2624,
+"report_delay_mean_s": 1.6029,
+"report_delay_max_s": 1.668,
+"max_hop_residual_s": 0.745,
+"ev_pos_fused_fraction": 1.0,
+"px4_messages": []
+}

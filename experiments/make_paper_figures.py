@@ -668,7 +668,7 @@ def block_sat():
     body.append("\\midrule\n"
                 f"All held-out & ${v['flights']}$ & ${v['completed']}$ & ${v['est_within_delta_cl']}$ & "
                 f"${v['within_tube_cl']}$ & ${v['ratio_budget_max_m_s']:.2f}$ & "
-                f"${v['amplification_max']:.2f}$\\\\\n\\bottomrule\n\\end{tabularx}\n")
+                f"${v['amplification_max']:.2f}$\\\\\n\\bottomrule\n" "\\end{tabularx}\n")
     prov = "simulation (PX4 v1.15.4 SITL, results/px4_sitl/px4_sat_headline.json)"
     write("block_sat_tab.tex", prov, "".join(body))
 
