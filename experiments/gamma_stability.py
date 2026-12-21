@@ -137,7 +137,7 @@ def main() -> int:
         f"${att_spread:.1f}\\times$\\\\\n",
         f"\\multicolumn{{2}}{{@{{}}l}}{{Spread across error signal}} & "
         f"${sig_spread:.2f}\\times$\\\\\n",
-        f"\\multicolumn{{2}}{{@{{}}l}}{{\\textbf{{Conservative value used}}}} & "
+        f"\\multicolumn{{2}}{{@{{}}l}}{{\\textbf{{Largest per-flight secant rate}}}} & "
         f"$\\mathbf{{{gmax:.2f}}}$\\\\\n",
         "\\bottomrule\n\\end{tabular}\n",
     ]

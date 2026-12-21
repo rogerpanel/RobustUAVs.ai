@@ -91,7 +91,7 @@ is conditional, and we test it on $\SatValN$ flights that played no part in
 the calibration, with unseen seeds, airspeeds, thresholds and a different
 route: the error bound and the certified tube hold in all of them. A rate taken from real jamming and spoofing flights in hover
 would have been \SatGammaRatio{} times too low, and an estimator that fuses on
-arrival or rejects late reports loses the route. Under the stated conditions,
+arrival or rejects late reports loses the route once the threshold is loosened. Under the stated conditions,
 the composed defence certifies a non-empty detector window where neither layer
 does so alone, which lets operators set thresholds against the contingency
 buffers they already declare for flight approval.
@@ -160,7 +160,7 @@ $\SatValN$ flights that had no part in choosing it: held-out seeds, airspeeds
 and thresholds off the calibration grid, and a different route. The bound on
 estimate error and the certified tube both hold in every one. The hover rate would have failed, with the estimate error above
 its bound in $\SatAllHoverEstMiss$ of the $\SatAttack$ attacked flights, and an
-estimator that ignores generation timestamps loses the route altogether. Under
+estimator that ignores generation timestamps loses the route at looser thresholds. Under
 the calibrated rate, the detector's default setting ($\theta=0.25$\,s in the
 released detector~\cite{datamut2026}) lies inside the certified window for
 every corridor of $\SatMinMargin$\,m or more. The middle step of the
@@ -192,7 +192,7 @@ and a freshness check do and do not achieve, and that the real-flight hover
 rate does not transfer.
 \item \textbf{Instantiation and an open artifact (\S\ref{sec:eval}).} Among the
 configurations we compare, only the composed one certifies a non-empty window
-against an evading attacker. Every figure and table emerge from committed result files.
+against an evading attacker. Every figure and table is generated from committed result files.
 \end{itemize}
 
 \subsection*{Scope of the Guarantee}
@@ -336,8 +336,9 @@ Authenticated time is therefore a precondition of our bound
 \subsection{Mission Completion: Spatial and Temporal Predicates}
 \label{sec:mcr}
 We adopt \emph{Mission Completion Rate} (MCR) as the operational metric and
-take $\MCR\ge0.90$ as a reference consistent with the airworthiness-security
-posture of DO-326A/ED-202A~\cite{do326a}; emerging guidance on artificial
+take $\MCR\ge0.90$ as a reference level. The level is our choice: the
+airworthiness-security standard DO-326A/ED-202A~\cite{do326a} prescribes a
+process and no completion figure. Emerging guidance on artificial
 intelligence (AI) assurance in aviation~\cite{ed324} motivates treating a
 certified MCR floor as a safety property in its own right. A purely spatial
 definition of completion is inadequate for the attack class considered here,
@@ -372,8 +373,7 @@ attack strength, the mission distribution shifts the jamming power at which MCR
 falls below $0.90$ by up to $9$\,dB, which is why we state the distribution
 wherever we quote a floor.
 
-The missions in our corpus last between $136$ and $246$\,s, and the reference
-mission profile of \S\ref{sec:eval} is $70$\,s, so a tolerance of
+The missions in our corpus last between $136$ and $246$\,s, so a tolerance of
 $\kappa=0.10$ permits a slip of several seconds. $T$ is distinct from the
 certification horizon $T_c=1$\,s of \S\ref{sec:theorem}, the longest interval
 between aiding reports, over which the trajectory tube is propagated;
@@ -612,7 +612,7 @@ and Table~\ref{tab:ingest} (Appendix~\ref{app:schema}) reports what was ingested
 schema-valid records and preserves unmapped source columns. The datasets play
 different parts. Three supply the constants of the certificate:
 \dataset{DATAMUt} the residual budget and the operating curve, the \dataset{UAV
-Attack Dataset} the rate $\gamma$, and \dataset{UAV-EW-Bench} the
+Attack Dataset} the real-flight reference for the rate $\gamma$, and \dataset{UAV-EW-Bench} the
 mission-completion anchor. \dataset{UAVIDS-2025} and \dataset{HCRL UAVCAN}
 exercise the schema on a large mesh dataset and an on-board bus, and they
 contribute the corpus statistics and the bus-attack classes of this section, but
@@ -1151,10 +1151,10 @@ kinematic bound, step (3) instead yields $\rho\approx24.4$\,m, which exceeds
 every reference margin; whether the operating point is certified is therefore decided by
 the empirical calibration, not by the theorem. Fig.~\ref{fig:budget} (Appendix~\ref{app:supp}) shows the measured undetected budget that
 feeds step (2) and confirms the saturation predicted by
-Lemma~\ref{lem:residual}. \emph{(5)} The temporal predicate holds with a wide
-margin, since the slip of at most $0.50$\,s per delivery, and at most $2.5$\,s
-with a hand-off in each of five contact windows, is below the tolerance of
-every mission we consider (\S\ref{sec:mcr}).
+Lemma~\ref{lem:residual}. \emph{(5)} The temporal predicate bounds how late deliveries are: at most
+$0.50$\,s each, and $2.5$\,s with a hand-off in each of five contact windows,
+below the tolerance of every mission we consider (\S\ref{sec:mcr}). It does
+not bound closed-loop arrival time, which \S\ref{sec:sitl} measures.
 
 \subsection{The Certifiable Detector Window}
 \label{sec:certfloor}
@@ -1235,7 +1235,7 @@ No public source records a flight under an evading forwarding delay, so we fly
 the attack in simulation, calibrate the interface rate on one set of flights
 and test it on another.
 
-\emph{Setup.} An unmodified PX4 v1.15.4 estimator and controller, with a
+\emph{Setup.} The PX4 v1.15.4 estimator and controller, unmodified apart from a
 two-line patch documented in the artifact, fly a simulated quadrotor around a
 $1$\,km rectangular circuit. Its own GNSS is off, and it navigates on a
 $5$\,Hz stream of position and velocity reports (noise $0.3$\,m and
@@ -1261,11 +1261,11 @@ largest attributable estimate error over the cruise divided by the budget
 $H\theta$. The $\SatCalN$ \emph{calibration} flights cover three seeds,
 airspeeds of $5$, $10$ and $15$\,m/s and $\theta\in\{0.25,0.5,0.75,0.9\}$\,s,
 and the calibrated rate is their largest ratio,
-$\gamma_{\mathrm{cl}}=\max r$. If a further flight is exchangeable with these,
-its ratio exceeds the largest of $n$ with probability at most $1/(n+1)$, so
-the bound $r\le\gamma_{\mathrm{cl}}$ holds with probability at least
-$\SatCov\%$. The $\SatValN$ \emph{validation} flights choose nothing. They
-comprise four further seeds on the calibration grid, two airspeeds off it
+$\gamma_{\mathrm{cl}}=\max r$. If a further flight were exchangeable with these, its ratio would exceed the
+largest of $n$ with probability at most $1/(n+1)$, about $3\%$; we report this
+as a guide and not as a guarantee, because the ratio depends on $\theta$ and
+the largest ratios come from the nine flights at $\theta=0.9$\,s. The $\SatValN$ \emph{validation} flights choose nothing. They
+use ten further seeds: four on the calibration grid, two airspeeds off it
 ($7.5$ and $12.5$\,m/s), a different route (a $1.04$\,km zigzag with twice as
 many turns, some of them reversals), and two thresholds off the grid ($0.375$
 and $0.625$\,s). On each we test the two inequalities the certificate chains,
@@ -1302,7 +1302,11 @@ seeds, airspeeds, route and thresholds, and every flight completes. The margin
 on the first inequality is thin, since the largest held-out ratio is
 $\SatValRatio$\,m/s against the calibrated $\SatGamma$; the second has room,
 with the route deviation at most $\SatTubeUse\%$ of the certified tube and at
-most $\SatAmp$ times the estimate error, under the certified $e^{LT_c}=3.26$.
+most $\SatAmp$ times the estimate error, under the certified $e^{LT_c}=3.26$. Without subtracting the benign pair, the
+route deviation is still inside the certified tube in every flight (at most
+$68\%$ of it), but the estimate error exceeds $\gamma_{\mathrm{cl}}H\theta$
+in $41$ flights, because a benign flight at the raised horizon already errs by
+up to $7.5$\,m.
 Two features of the data qualify the linear model. The ratio grows with the
 budget (median $0.76$\,m/s at $\theta=0.25$\,s, $2.38$\,m/s at $0.9$\,s), so
 $\gamma_{\mathrm{cl}}H\theta$ is conservative below the cap and says nothing
@@ -1331,8 +1335,10 @@ armed but did not leave the ground (one benign) were flown again; a flight was
 repeated only for a failure before take-off, never for what happened in the
 air. An earlier batch run with more simulator instances than processor cores
 dropped reports in benign flights as well and was discarded in full; the artifact lists
-it. The delivery time of the mission slips by up to
-$\SatSlipMax$\,s under attack, which the certificate does not bound.
+it. Completion time moves by up to $\SatSlipMax$\,s against the benign pair, in
+either direction and less than benign flights of one seed differ among
+themselves ($12$\,s), so the campaign cannot test the temporal conjunct, which
+bounds delivery lateness and not closed-loop arrival.
 
 \subsection{Dominance over Single-Layer Baselines}
 \label{sec:dominance}
@@ -1353,13 +1359,7 @@ uses the detector to bound the perturbation that the certificate must absorb.
 Both baselines are ablations of our own construction, so the comparison
 attributes the improvement to the composition and does not show superiority
 over other assurance methods; Appendix~\ref{app:supp} relates the result to
-them and adds a per-run empirical comparison. The certified
-window is non-empty but bounded. Under the calibrated interface it is
-$[0.178,\,\SatEdgeTen]$\,s at a $10$\,m corridor, with $\theta=0.25$\,s inside
-it; under the kinematic mapping it is empty at $10$\,m and narrows to
-$[0.178,\,0.205]$\,s even at $20$\,m, which excludes $\theta=0.25$\,s. We claim
-the former, report the latter as the worst-case fallback, and do not claim
-coverage of the entire relaxation range.
+them and adds a per-run empirical comparison.
 
 % =====================================================================
 \section{Discussion and Limitations}
@@ -1379,17 +1379,15 @@ cross-layer guarantees is therefore primarily a measurement problem, which is
 why the benchmark and the theorem appear in one paper. The chain is also, in
 principle, agnostic to the attack and the navigation model, since any detector with a monotone
 operating point and any perturbation-to-state mapping fit into
-Lemma~\ref{lem:residual} and Eq.~\eqref{eq:gamma}; extending the interface
-catalogue to jamming intensity and to bus-level attacks is future work.
+Lemma~\ref{lem:residual} and Eq.~\eqref{eq:gamma}.
 
 \emph{Interface calibration.} The principal limitation is
 condition~\ref{c:interface}. The closed-loop campaign removes two of the doubts
 that the hover flights left: the rate is calibrated on the delay class, in
 cruise, and the calibrated bound is tested on flights that did not choose it.
-A third remains. Calibration and validation share one simulator, one airframe
-model and one estimator, so the validation speaks to seeds, airspeeds,
-thresholds and routes, not to platforms, and the real flights we have do not
-contain the attack. The hover rate, which a plausible physical argument
+A third remains: the validation speaks to seeds, airspeeds, thresholds and
+routes, not to platforms (\S\ref{sec:sitl}), and the real flights we have do
+not contain the attack. The hover rate, which a plausible physical argument
 suggested would be conservative, was too low by a factor of \SatGammaRatio. We
 read this as evidence that $\gamma$ does not transfer across platforms and
 attack classes: a deployment should repeat the calibrate-then-validate
@@ -1422,8 +1420,8 @@ full-fidelity anchors, so we describe them as calibrated analytical outcomes. As
 provenance flag bounds the construct risk that a pairing misrepresents its
 causal link; internally, the provenance discipline exposed two of our own
 measurement errors; externally, three of the five sources and the closed-loop campaign are simulations or calibrated twins, so absolute
-detector-performance numbers are corpus-specific, and what transfers is the
-structure, a property of store-and-forward scheduling and estimator behaviour
+detector-performance numbers are corpus-specific, and what we expect to
+transfer is the structure, a property of store-and-forward scheduling and estimator behaviour
 rather than of any one simulator.
 
 % =====================================================================
@@ -1484,7 +1482,7 @@ of the underlying detector are aware of this analysis of its operating point.
 The artifact contains the schema, the ingestion adapters, the
 operating-curve harness, the closed-loop SITL harness with its PX4 patch and
 reduced flight logs, the certificate engine, the statistical analysis, and
-the figure generator. Every figure and table are produced from the committed result
+the figure generator. Every figure and table is produced from the committed result
 files and carries a provenance tag (real corpus, simulation-derived, or stated
 modelling parameter) in an artifact ledger; the harness is deterministic per
 seed, and the main comparisons are released per seed with their nonparametric
@@ -1543,10 +1541,9 @@ reporting that test-set attacks were. The cost is conservatism: certified
 floors typically lie below empirical rates, and we label the two kinds of
 number throughout. We use a deterministic Lipschitz-type bound: a model that
 cannot amplify input changes by more than a factor $L$ turns a bounded input
-change into a bounded output change. The
-industry-acceptable completion floor of $0.90$ of the airworthiness security
-process standard DO-326A/ED-202A~\cite{do326a} appears in our figures as a
-horizontal reference line.
+change into a bounded output change. The completion level of $0.90$ that we use as a reference (our choice;
+DO-326A/ED-202A~\cite{do326a} prescribes a process, not a figure) appears in
+Fig.~\ref{fig:mcr} as a horizontal line.
 
 \begin{table}[t]
 \centering
@@ -1641,7 +1638,7 @@ graded, measurable outcome against which a network event can be paired.
   legend style={font=\scriptsize}]
 \input{figures/block_paperC_fig4.tex}
 \draw[black,dashed] (axis cs:0,0.90) -- (axis cs:40,0.90);
-\node[anchor=west,font=\footnotesize] at (axis cs:0.5,0.850) {DO-326A floor 0.90};
+\node[anchor=west,font=\footnotesize] at (axis cs:0.5,0.850) {reference level 0.90};
 \end{axis}
 \end{tikzpicture}
 \caption{Navigation anchor: MCR vs.\ $J/S$ on \dataset{UAV-EW-Bench-2026},
@@ -1794,12 +1791,12 @@ more restrictive answer. A \code{measured\_same\_platform} pairing requires a
 single source to have observed both the network event and the flight it
 degraded on one airframe, and of the public sources only the
 \dataset{UAV Attack Dataset} does so. Its
-three flights supply $\gamma$ (Table~\ref{tab:whelan}), but the release has no
+three flights supply the real-flight reference rate (Table~\ref{tab:whelan}), but the release has no
 machine-readable attack on/off timestamps, so the adapter cannot emit the
 \code{AttackWindow} boundaries a pairing requires, and we decline to infer
 them. The number of \code{measured\_same\_platform} pairings from real hardware is
-therefore zero. The \SitlPairings{} we release come from the closed-loop
-campaign of \S\ref{sec:sitl}, where one run contains both the relay delay and
+therefore zero. The pairings we release ($\SitlPairings$ and $\SatPairings$) come from the two
+closed-loop campaigns of \S\ref{sec:sitl}, where one run contains both the relay delay and
 the flight it degrades; their source field marks them as simulated. Every other
 released pairing is \code{physics\_model} or
 \code{synthetic\_alignment}, the latter aligned under
