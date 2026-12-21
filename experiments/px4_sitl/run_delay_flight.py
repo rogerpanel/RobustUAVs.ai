@@ -67,6 +67,11 @@ CRUISE_ALT = 30.0
 # Rectangular circuit, local N/E metres from home: four cruise legs, three
 # 90-degree turns. Total path 1000 m.
 CIRCUIT = [(0.0, 0.0), (300.0, 0.0), (300.0, 200.0), (0.0, 200.0), (0.0, 0.0)]
+# Held-out route for validation: eight legs of 120-134 m with seven turns of
+# 63 to 127 degrees (a sawtooth out and back). Total path 1044 m.
+ZIGZAG = [(0.0, 0.0), (120.0, 60.0), (240.0, 0.0), (360.0, 60.0), (360.0, 180.0),
+          (240.0, 120.0), (120.0, 180.0), (0.0, 120.0), (0.0, 0.0)]
+ROUTES = {"rect": CIRCUIT, "zig": ZIGZAG}
 
 
 def benign_residuals() -> list[float]:
@@ -131,11 +136,17 @@ def main() -> int:
     ap.add_argument("--speed", type=float, default=10.0)
     ap.add_argument("--seed", type=int, default=37)
     ap.add_argument("--horizon-ms", type=float, default=600.0)
+    ap.add_argument("--route", choices=sorted(ROUTES), default="rect")
+    ap.add_argument("--attacker", choices=["margin", "saturating"], default="margin",
+                    help="margin: a fixed extra delay min(theta,s)-B_MAX-GUARD on every malicious "
+                         "hop; saturating: each malicious hop is topped up to theta-GUARD, the "
+                         "largest residual that still evades (uses the whole budget)")
     ap.add_argument("--instance", type=int, default=0)
     ap.add_argument("--speed-factor", type=float, default=4.0)
     ap.add_argument("--timeout", type=float, default=900.0, help="wall seconds")
     a = ap.parse_args()
 
+    circuit = ROUTES[a.route]
     rng = random.Random(a.seed * 100003 + int(a.theta * 1000) * 7 + int(a.speed))
     benign = benign_residuals()
     extra = attacker_extra(a.theta)
@@ -158,7 +169,7 @@ def main() -> int:
     meta = {"tag": a.tag, "arm": a.arm, "theta_s": a.theta, "speed_m_s": a.speed,
             "seed": a.seed, "horizon_ms": a.horizon_ms, "attacker_extra_per_hop_s": extra,
             "H": len(MAL_HOPS) if a.theta > 0 else 0, "fix_sigma_m": FIX_SIGMA_M,
-            "report_period_s": REPORT_PERIOD_S, "circuit_ne_m": CIRCUIT,
+            "report_period_s": REPORT_PERIOD_S, "route": a.route, "attacker": a.attacker, "circuit_ne_m": circuit,
             "cruise_alt_m": CRUISE_ALT, "reports": [], "status": "started"}
     t_wall0 = time.time()
     try:
@@ -250,7 +261,7 @@ def main() -> int:
                 lat0, lon0 = lat, lon
                 items.clear()
                 items.append((mavutil.mavlink.MAV_CMD_NAV_TAKEOFF, lat0, lon0, CRUISE_ALT, 0.0, 0.0))
-                for (wn, we) in CIRCUIT[1:]:
+                for (wn, we) in circuit[1:]:
                     la, lo = ne_to_ll(wn, we, lat0, lon0)
                     items.append((mavutil.mavlink.MAV_CMD_NAV_WAYPOINT, la, lo, CRUISE_ALT, 0.0, 0.0))
                 items.append((mavutil.mavlink.MAV_CMD_NAV_LAND, lat0, lon0, 0.0, 0.0, 0.0))
@@ -265,11 +276,16 @@ def main() -> int:
             # --- generate one aiding report per period ---
             if now >= next_gen:
                 hops = [rng.choice(benign) for _ in range(N_HOPS)]
-                mal = extra if attack_on else 0.0
-                resid = [h + (mal if i in MAL_HOPS else 0.0) for i, h in enumerate(hops)]
+                if not attack_on:
+                    resid = list(hops)
+                elif a.attacker == "saturating":
+                    top = min(a.theta, SLACK_S) - GUARD
+                    resid = [max(h, top) if i in MAL_HOPS else h for i, h in enumerate(hops)]
+                else:
+                    resid = [h + (extra if i in MAL_HOPS else 0.0) for i, h in enumerate(hops)]
                 d = sum(resid)
                 rec = {"t_gen": round(now, 4), "hop_residual_s": [round(x, 4) for x in resid],
-                       "delay_s": round(d, 4), "attacker_s": round(mal * len(MAL_HOPS), 4),
+                       "delay_s": round(d, 4), "attacker_s": round(d - sum(hops), 4),
                        "max_hop_residual_s": round(max(resid), 4)}
                 queue.append((now + d, now, n + rng.gauss(0, FIX_SIGMA_M),
                               e + rng.gauss(0, FIX_SIGMA_M), dn,

@@ -18,6 +18,7 @@ Usage: python3 experiments/px4_sitl/run_campaign.py --px4 <build dir> --out <dir
 from __future__ import annotations
 
 import argparse
+import math
 import json
 import subprocess
 import sys
@@ -27,7 +28,7 @@ from queue import Queue
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from run_delay_flight import attacker_extra, MAL_HOPS  # noqa: E402
+from run_delay_flight import attacker_extra, MAL_HOPS, B_MAX, GUARD  # noqa: E402
 
 SPEEDS = (5.0, 10.0, 15.0)
 SEEDS = (37, 38, 39)
@@ -60,11 +61,62 @@ def jobs():
     return out
 
 
+def horizon_sat_ms(theta: float) -> float:
+    """As horizon_ms, for the saturating attacker: a report can be as old as
+    one benign hop (B_MAX) plus H hops at theta - GUARD."""
+    age_max_s = B_MAX + len(MAL_HOPS) * (theta - GUARD) + 0.05
+    return float(min(2550, 50 * math.ceil(1000.0 * age_max_s / 0.8 / 50)))
+
+
+THETAS_SAT = (0.25, 0.5, 0.75, 0.9)      # 0.9 s: the largest threshold whose worst-case
+                                         # report age (1.97 s) fits PX4's 2.04 s delay buffer
+
+
+def _block(out, v, seed, thetas, route):
+    out.append(("timestamp", 0.0, v, seed, D0_MS, "benign", route, "saturating"))
+    for th in thetas:
+        hz = horizon_sat_ms(th)
+        out.append(("timestamp", th, v, seed, hz, "attack", route, "saturating"))
+        out.append(("timestamp", 0.0, v, seed, hz, "benign", route, "saturating"))
+
+
+def jobs_sat_calibration():
+    """Saturating attacker, generation-time fusion: the flights on which the
+    closed-loop rate gamma is calibrated."""
+    out = []
+    for seed in SEEDS:
+        for v in SPEEDS:
+            _block(out, v, seed, THETAS_SAT, "rect")
+    return list(dict.fromkeys(out))
+
+
+def jobs_sat_validation():
+    """Held-out flights on which the calibrated bound is tested: seeds, speeds,
+    a route and thresholds that the calibration grid does not contain."""
+    out = []
+    for seed in (40, 41, 42, 43):                  # A: held-out seeds
+        for v in SPEEDS:
+            _block(out, v, seed, THETAS_SAT, "rect")
+    for seed in (44, 45):                          # B: off-grid speeds
+        for v in (7.5, 12.5):
+            _block(out, v, seed, THETAS_SAT, "rect")
+    for seed in (46, 47):                          # C: held-out route
+        for v in SPEEDS:
+            _block(out, v, seed, THETAS_SAT, "zig")
+    for seed in (48, 49):                          # D: off-grid thresholds
+        for v in SPEEDS:
+            _block(out, v, seed, (0.375, 0.625), "rect")
+    return list(dict.fromkeys(out))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--px4", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--jobs", type=int, default=3)
+    ap.add_argument("--set", choices=["margin", "sat-calibration", "sat-validation"], default="margin",
+                    help="margin: the first campaign (three estimators, fixed-margin attacker); "
+                         "sat-*: saturating attacker, generation-time fusion")
     a = ap.parse_args()
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     slots: Queue = Queue()
@@ -72,8 +124,9 @@ def main() -> int:
         slots.put(i)
 
     def run(job):
-        arm, th, v, seed, hz, kind = job
-        tag = f"{arm}_th{th:g}_v{v:g}_s{seed}_h{hz:g}"
+        arm, th, v, seed, hz, kind, route, attacker = (tuple(job) + ("rect", "margin"))[:8]
+        tag = (f"{arm}_th{th:g}_v{v:g}_s{seed}_h{hz:g}" + ("" if route == "rect" else f"_r{route}")
+               + ("" if attacker == "margin" else "_sat"))
         meta = out / f"{tag}.json"
         if meta.exists() and json.load(open(meta)).get("status", "").startswith(("ok", "aborted", "flight")):
             return tag, "cached"
@@ -86,7 +139,7 @@ def main() -> int:
                 r = subprocess.run([sys.executable, str(HERE / "run_delay_flight.py"),
                                     "--px4", a.px4, "--out", str(out), "--tag", tag,
                                     "--arm", arm, "--theta", str(th), "--speed", str(v),
-                                    "--seed", str(seed), "--horizon-ms", str(hz),
+                                    "--seed", str(seed), "--horizon-ms", str(hz), "--route", route, "--attacker", attacker,
                                     "--instance", str(inst), "--timeout", "420"],
                                    capture_output=True, text=True)
                 line = (r.stdout.strip().splitlines() or ["?"])[-1]
@@ -99,7 +152,9 @@ def main() -> int:
         return tag, line
 
     with ThreadPoolExecutor(a.jobs) as ex:
-        list(ex.map(run, jobs()))
+        todo = {"margin": jobs, "sat-calibration": jobs_sat_calibration,
+                "sat-validation": jobs_sat_validation}[a.set]()
+        list(ex.map(run, todo))
     return 0
 
 

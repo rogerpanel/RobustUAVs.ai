@@ -119,6 +119,7 @@ def run_metrics(tag):
     row = {"tag": tag, "arm": meta["arm"], "theta_s": meta["theta_s"],
            "speed_m_s": meta["speed_m_s"], "seed": meta["seed"],
            "horizon_ms": meta["horizon_ms"], "status": meta["status"],
+           "route": meta.get("route", "rect"), "attacker": meta.get("attacker", "margin"),
            "attacker_delay_s": meta.get("attacker_delay_mean_s", 0.0),
            "report_delay_max_s": meta.get("report_delay_max_s"),
            "max_hop_residual_s": meta.get("max_hop_residual_s"),
@@ -150,7 +151,8 @@ def main() -> int:
     a = ap.parse_args()
     if a.raw:
         reduce_raw(Path(a.raw))
-    tags = sorted(p.stem for p in SERIES.glob("*.json"))
+    # flights of the saturating-attacker campaign are analysed by analyse_sat.py
+    tags = sorted(p.stem for p in SERIES.glob("*.json") if not p.stem.endswith("_sat"))
     if not tags:
         print("no reduced runs in results/px4_sitl/series; run with --raw first")
         return 1
