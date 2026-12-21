@@ -1,0 +1,61 @@
+diff --git a/libraries/AP_NavEKF3/AP_NavEKF3_Measurements.cpp b/libraries/AP_NavEKF3/AP_NavEKF3_Measurements.cpp
+index 1440a18..681d9a4 100644
+--- a/libraries/AP_NavEKF3/AP_NavEKF3_Measurements.cpp
++++ b/libraries/AP_NavEKF3/AP_NavEKF3_Measurements.cpp
+@@ -1048,11 +1048,9 @@ void NavEKF3_core::writeExtNavData(const Vector3f &pos, const Quaternion &quat,
+     extNavDataNew.pos = pos.toftype();
+     extNavDataNew.posErr = posErr;
+ 
+-    // calculate timestamp
+-    timeStamp_ms = timeStamp_ms - delay_ms;
+-    // Correct for the average intersampling delay due to the filter update rate
+-    timeStamp_ms -= localFilterTimeStep_ms/2;
+-    // Prevent time delay exceeding age of oldest IMU data in the buffer
++    // the report carries its authenticated generation time in the vehicle's clock;
++    // delay_ms only sizes the buffer (fusion horizon) and is not subtracted
++    (void)delay_ms;
+     timeStamp_ms = MAX(timeStamp_ms, imuDataDelayed.time_ms);
+     extNavDataNew.time_ms = timeStamp_ms;
+ 
+@@ -1088,11 +1086,8 @@ void NavEKF3_core::writeExtNavVelData(const Vector3f &vel, float err, uint32_t t
+ 
+     extNavVelMeasTime_ms = timeStamp_ms;
+     useExtNavVel = true;
+-    // calculate timestamp
+-    timeStamp_ms = timeStamp_ms - delay_ms;
+-    // Correct for the average intersampling delay due to the filter updaterate
+-    timeStamp_ms -= localFilterTimeStep_ms/2;
+-    // Prevent time delay exceeding age of oldest IMU data in the buffer
++    // generation time in the vehicle's clock; see writeExtNavData
++    (void)delay_ms;
+     timeStamp_ms = MAX(timeStamp_ms,imuDataDelayed.time_ms);
+ 
+     ext_nav_vel_elements extNavVelNew;
+diff --git a/libraries/AP_NavEKF3/AP_NavEKF3_core.cpp b/libraries/AP_NavEKF3/AP_NavEKF3_core.cpp
+index 1d2316f..ec72f42 100644
+--- a/libraries/AP_NavEKF3/AP_NavEKF3_core.cpp
++++ b/libraries/AP_NavEKF3/AP_NavEKF3_core.cpp
+@@ -80,7 +80,7 @@ bool NavEKF3_core::setup_core(uint8_t _imu_index, uint8_t _core_index)
+     // include delay from visual odometry if enabled
+     const auto *visual_odom = dal.visualodom();
+     if ((visual_odom != nullptr) && visual_odom->enabled()) {
+-        maxTimeDelay_ms = MAX(maxTimeDelay_ms, MIN(visual_odom->get_delay_ms(), 250));
++        maxTimeDelay_ms = MAX(maxTimeDelay_ms, MIN(visual_odom->get_delay_ms(), 2600));
+     }
+ #endif
+ 
+diff --git a/libraries/GCS_MAVLink/GCS_Common.cpp b/libraries/GCS_MAVLink/GCS_Common.cpp
+index cf5680a..ef739bf 100644
+--- a/libraries/GCS_MAVLink/GCS_Common.cpp
++++ b/libraries/GCS_MAVLink/GCS_Common.cpp
+@@ -3683,7 +3683,9 @@ void GCS_MAVLINK::handle_odometry(const mavlink_message_t &msg)
+         angErr = cbrtf(sq(m.pose_covariance[15])+sq(m.pose_covariance[18])+sq(m.pose_covariance[20]));
+     }
+ 
+-    const uint32_t timestamp_ms = correct_offboard_timestamp_usec_to_ms(m.time_usec, PAYLOAD_SIZE(chan, ODOMETRY));
++    // the sender's clock is synchronised with ours and the timestamp is authenticated:
++    // take it as it is instead of re-estimating the offset from the transport
++    const uint32_t timestamp_ms = uint32_t(m.time_usec / 1000U);
+     visual_odom->handle_pose_estimate(m.time_usec, timestamp_ms, m.x, m.y, m.z, q, posErr, angErr, m.reset_counter, m.quality);
+ 
+     // convert velocity vector from FRD to NED frame
