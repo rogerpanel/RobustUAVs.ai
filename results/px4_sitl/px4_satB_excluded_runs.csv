@@ -1,0 +1,42 @@
+tag,status,theta_s,speed_m_s,seed,route,wall_s,waypoints_reached,reason
+timestamp_th0_v10_s37_h2150_satB,flight did not finish,0,10,37,rect,164.3,0,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0_v10_s38_h600_satB,flight did not finish,0,10,38,rect,164.4,0,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0_v5_s39_h900_satB,flight did not finish,0,5,39,rect,162.8,0,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0_v10_s39_h1550_satB,flight did not finish,0,10,39,rect,163.5,3,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0_v15_s39_h1550_satB,flight did not finish,0,15,39,rect,164.1,1,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0_v15_s39_h2550_satB,setup failed: never armed,0,15,39,rect,30.6,0,never armed; re-flown
+timestamp_th0.25_v5_s40_h900_satB,flight did not finish,0.25,5,40,rect,163.3,0,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0_v5_s41_h2150_satB,flight did not finish,0,5,41,rect,163.2,4,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0.5_v10_s41_h1550_satB,flight did not finish,0.5,10,41,rect,163.0,0,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0_v10_s41_h2150_satB,flight did not finish,0,10,41,rect,163.5,0,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0_v15_s41_h2550_satB,flight did not finish,0,15,41,rect,164.0,5,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0_v5_s42_h900_satB,flight did not finish,0,5,42,rect,163.8,0,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0_v5_s42_h1550_satB,flight did not finish,0,5,42,rect,163.9,1,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0.75_v10_s42_h2150_satB,flight did not finish,0.75,10,42,rect,165.0,1,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0_v5_s43_h1550_satB,flight did not finish,0,5,43,rect,163.7,4,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0_v10_s43_h2150_satB,flight did not finish,0,10,43,rect,163.5,0,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0.25_v15_s43_h900_satB,flight did not finish,0.25,15,43,rect,163.0,0,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0_v12.5_s44_h1550_satB,flight did not finish,0,12.5,44,rect,163.7,4,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0_v7.5_s45_h900_satB,flight did not finish,0,7.5,45,rect,163.8,5,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0_v7.5_s45_h1550_satB,flight did not finish,0,7.5,45,rect,163.8,0,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0.75_v7.5_s45_h2150_satB,flight did not finish,0.75,7.5,45,rect,163.5,0,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0.75_v5_s46_h2150_rzig_satB,flight did not finish,0.75,5,46,zig,164.5,0,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0.9_v10_s46_h2550_rzig_satB,setup failed: never armed,0.9,10,46,zig,30.7,0,never armed; re-flown
+timestamp_th0_v10_s39_h1550_satB,flight did not finish,0,10,39,rect,164.7,0,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0.25_v5_s40_h900_satB,flight did not finish,0.25,5,40,rect,163.6,0,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0_v7.5_s45_h900_satB,flight did not finish,0,7.5,45,rect,164.4,0,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0_v7.5_s45_h1550_satB,flight did not finish,0,7.5,45,rect,164.3,0,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0.75_v7.5_s45_h2150_satB,flight did not finish,0.75,7.5,45,rect,164.2,0,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0_v10_s47_h900_rzig_satB,flight did not finish,0,10,47,zig,163.4,0,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0_v10_s47_h1550_rzig_satB,flight did not finish,0,10,47,zig,163.3,0,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0_v10_s48_h1250_satB,flight did not finish,0,10,48,rect,162.5,0,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0.375_v5_s49_h1250_satB,flight did not finish,0.375,5,49,rect,163.6,0,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0.25_v5_s40_h900_satB,flight did not finish,0.25,5,40,rect,164.0,0,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0_v7.5_s45_h900_satB,flight did not finish,0,7.5,45,rect,164.0,5,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0_v7.5_s45_h900_satB,flight did not finish,0,7.5,45,rect,164.0,0,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0_v7.5_s45_h900_satB,flight did not finish,0,7.5,45,rect,164.0,0,launch failure: armed but did not leave the ground in time (no cruise before the 600 s limit); re-flown
+timestamp_th0.75_v10_s46_h2150_rzig_satB,log truncated,,10,,zig,,,disk filled during the flight (log incomplete); re-flown
+timestamp_th0.9_v10_s46_h2550_rzig_satB,log truncated,,10,,zig,,,disk filled during the flight (log incomplete); re-flown
+timestamp_th0_v10_s46_h2150_rzig_satB,log truncated,,10,,zig,,,disk filled during the flight (log incomplete); re-flown
+timestamp_th0.75_v10_s47_h2150_rzig_satB,log truncated,,10,,zig,,,disk filled during the flight (log incomplete); re-flown
+timestamp_th0_v10_s47_h1550_rzig_satB,log truncated,,10,,zig,,,disk filled during the flight (log incomplete); re-flown
