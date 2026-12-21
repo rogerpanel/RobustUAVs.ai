@@ -58,6 +58,20 @@ def _sitl():
     p = RESULTS / "px4_sitl" / "px4_delay_headline.json"
     return json.load(open(p)) if p.exists() else None
 
+def _sat():
+    """Headline numbers of the calibrate-then-validate campaign under the
+    saturating attacker (experiments/px4_sitl/analyse_sat.py), or None."""
+    import json
+    p = RESULTS / "px4_sitl" / "px4_sat_headline.json"
+    return json.load(open(p)) if p.exists() else None
+
+
+SAT = _sat()
+# The rate the certificate is evaluated at: the largest calibration ratio in
+# closed loop on the delay class. Before that campaign exists, the hover
+# supremum from the real flights.
+G_CERT = SAT["gamma_cl_m_s"] if SAT else G_SUP
+
 # ----------------------- Paper C: operating curve -----------------------
 
 def fig_opcurve():
@@ -340,6 +354,10 @@ def block_paperC_tab2():
     anchor = load("ewbench_mcr_anchor.csv")
     mcr20 = next(float(r["mcr"]) for r in anchor
                  if r["defense"] == "ours_m1m4m6m7" and r["js_db"] == "20")
+    stale_row = (f"Staleness, calibrated $\\gamma_{{\\mathrm{{cl}}}}{{=}}{G_CERT:.2f}$\\,m/s & "
+         f"$\\le {G_CERT * h * 0.25:.2f}$\\,m (closed loop, cruise)\\\\\n" if SAT else
+         f"Staleness, measured $\\gamma{{=}}{G_SUP:.3f}$\\,m/s & "
+         f"$\\le {G_SUP * h * 0.25:.2f}$\\,m (supremum, hover)\\\\\n")
     body = (
         # complete environment: \input'ing rows inside tabularx breaks its
         # body scanner, so the block carries the whole table body.
@@ -355,8 +373,7 @@ def block_paperC_tab2():
         f"Undetected delay, campaign attacker ({n} runs) & median ${med:.2f}$\\,s, "
         f"max ${mx:.2f}$\\,s\\\\\n"
         f"{tuned_row}"
-        f"Staleness, measured $\\gamma{{=}}{G_SUP:.3f}$\\,m/s & "
-        f"$\\le {G_SUP * h * 0.25:.2f}$\\,m (supremum, hover)\\\\\n"
+        f"{stale_row}"
         f"Staleness, kinematic $v_{{\\max}}{{=}}15$\\,m/s & "
         f"$\\le {15 * h * 0.25:.1f}$\\,m (worst case)\\\\\n"
         f"Paired autonomy window & \\dataset{{UAV-EW-Bench}} at $J/S{{=}}20$\\,dB\\\\\n"
@@ -399,7 +416,9 @@ def block_paperA_fig3():
           "margin family", "".join(body))
 
 
-TAU_LIN_S = 2.0          # domain of the linear interface model (App. lindomain)
+# domain of the linear interface model: the largest residual budget the
+# calibration covers (before the closed-loop campaign: 2 s, App. lindomain)
+TAU_LIN_S = SAT["tau_lin_s"] if SAT else 2.0
 BENIGN_CEIL_S = 0.178    # largest benign forwarding residual (FPR = 0 floor)
 L_LOC, T_C, H_MAL = 1.181, 1.0, 2
 
@@ -424,27 +443,31 @@ def block_paperA_fig4_sensitivity():
             m = float(r["margin_m"])
             assert abs(float(r["theta_star_s"]) - m / (G_SUP * math.exp(L_LOC) * H_MAL)) < 2e-3
     cap = TAU_LIN_S / H_MAL
-    knee = cap * G_SUP * math.exp(L_LOC * T_C) * H_MAL
-    ms = sorted({2.0, 2.65, 5.0, 10.0, knee, 20.0, 22.0, 1.8})
-    meas = [(m, theta_star(m, G_SUP)) for m in ms]
+    amp = math.exp(L_LOC * T_C)
+    knee = cap * G_CERT * amp * H_MAL
+    knee_h = cap * G_SUP * amp * H_MAL
+    ms = sorted({1.8, 2.0, 5.0, 10.0, 20.0, 22.0} | {k for k in (knee, knee_h) if 1.8 < k < 22})
+    meas = [(m, theta_star(m, G_CERT)) for m in ms]
     kin = [(m, theta_star(m, 15.0)) for m in ms]
-    knee1 = cap * G_SUP * H_MAL
-    direct = [(m, theta_star(m, G_SUP, amplified=False))
-              for m in sorted({1.8, 2.0, knee1, 5.0, 10.0, 20.0, 22.0})]
-    fill_lo = BENIGN_CEIL_S * G_SUP * math.exp(L_LOC * T_C) * H_MAL
-    fill = [(m, theta_star(m, G_SUP)) for m in ms if m >= fill_lo]
-    fill = [(fill_lo, BENIGN_CEIL_S)] + fill
+    hover = [(m, theta_star(m, G_SUP)) for m in ms]
+    fill_lo = BENIGN_CEIL_S * G_CERT * amp * H_MAL
+    fill = [(fill_lo, BENIGN_CEIL_S)] + [(m, theta_star(m, G_CERT)) for m in ms if m > fill_lo]
+    lab = (f"closed-loop $\\gamma_{{\\mathrm{{cl}}}}{{=}}{G_CERT:.2f}$\\,m/s" if SAT
+           else f"measured $\\gamma{{=}}{G_SUP:.3f}$\\,m/s")
     body = [
         f"\\addplot[draw=none,fill=netcol,fill opacity=0.12,forget plot] coordinates "
         f"{{{coords(fill, '({:.3f},{:.4f})')}(22,{BENIGN_CEIL_S})}} -- cycle;\n",
         f"\\addplot[netcol,very thick] coordinates {{{coords(meas, '({:.3f},{:.4f})')}}};\n"
-        f"\\addlegendentry{{measured $\\gamma{{=}}{G_SUP:.3f}$\\,m/s}}\n",
+        f"\\addlegendentry{{{lab}}}\n",
         f"\\addplot[accent,thick,dashed] coordinates {{{coords(kin, '({:.3f},{:.4f})')}}};\n"
-        "\\addlegendentry{kinematic $\\gamma{=}15$\\,m/s}\n",
-        f"\\addplot[netcol,thin,densely dotted] coordinates {{{coords(direct, '({:.3f},{:.4f})')}}};\n"
-        "\\addlegendentry{measured, no amplification}\n",
+        "\\addlegendentry{kinematic $\\gamma{=}15$\\,m/s}\n"]
+    if SAT:
+        body.append(
+            f"\\addplot[netcol,thin,densely dotted] coordinates {{{coords(hover, '({:.3f},{:.4f})')}}};\n"
+            f"\\addlegendentry{{hover flights ${G_SUP:.3f}$\\,m/s (reference)}}\n")
+    body += [
         "\\addplot[only marks,mark=*,netcol,forget plot] coordinates "
-        f"{{{coords([(m, theta_star(m, G_SUP)) for m in (2, 5, 10, 20)], '({:g},{:.4f})')}}};\n",
+        f"{{{coords([(m, theta_star(m, G_CERT)) for m in (2, 5, 10, 20)], '({:g},{:.4f})')}}};\n",
         "\\draw[black,dotted,thick] (axis cs:1.8,0.25) -- (axis cs:22,0.25) "
         "node[pos=0.98,anchor=south east,font=\\scriptsize,inner sep=1pt] "
         "{default $\\theta{=}0.25$\\,s};\n"
@@ -454,18 +477,19 @@ def block_paperA_fig4_sensitivity():
         f"\\node[anchor=south east,font=\\scriptsize,inner sep=1pt] at (axis cs:22,{cap}) "
         "{cap $\\tau_{\\mathrm{lin}}/H$};\n"]
     write("block_paperA_fig4_sensitivity.tex",
-          "real-corpus gamma (Whelan 3-flight hover) + simulation-derived "
-          "H, slack; theta* = min{m/(gamma e^{LT} H), tau_lin/H}", "".join(body))
+          "closed-loop calibrated gamma (PX4 SITL, saturating attacker) with the "
+          "real-corpus hover rate as reference; simulation-derived H, slack; "
+          "theta* = min{m/(gamma e^{LT} H), tau_lin/H}", "".join(body))
     with open(RESULTS / "certifiable_window_edge.csv", "w", newline="") as fh:
         w = csv.writer(fh)
-        w.writerow(["margin_m", "theta_star_measured_s", "theta_star_measured_unamplified_s",
+        w.writerow(["margin_m", "theta_star_certified_s", "theta_star_hover_rate_s",
                     "theta_star_kinematic_s", "tube_edge_uncapped_s", "cap_s",
                     "benign_ceiling_s", "default_theta_certified"])
-        for m in (2, 2.65, 3, 5, 10, 10.6, 15, 20):
-            ts = theta_star(m, G_SUP)
-            w.writerow([m, round(ts, 4), round(theta_star(m, G_SUP, False), 4),
+        for m in (2, 3, 5, 10, 15, 20):
+            ts = theta_star(m, G_CERT)
+            w.writerow([m, round(ts, 4), round(theta_star(m, G_SUP), 4),
                         round(theta_star(m, 15.0), 4),
-                        round(m / (G_SUP * math.exp(L_LOC) * H_MAL), 4), cap,
+                        round(m / (G_CERT * amp * H_MAL), 4), cap,
                         BENIGN_CEIL_S, int(ts >= 0.25)])
 
 
@@ -475,13 +499,34 @@ def block_paperA_tab2():
     amp = math.exp(lloc * T_C)
     sitl = _sitl()
     sitl_row = ""
-    if sitl:
+    if SAT:
+        a = SAT["all_attack"]
+        sitl_row = (
+            "Closed-loop amplification & "
+            f"at most ${a['amplification_max']:.2f}$ (route deviation over estimate error, "
+            f"{a['flights']} flights) & SITL\\\\\n")
+    elif sitl:
         sitl_row = (
             "$\\gamma$ on forwarding delay & "
             f"${sitl['gamma_ts_sup']:.2f}$\\,m/s (cruise $5$--$15$\\,m/s, "
             "generation-time fusion) & SITL\\\\\n"
             "Closed-loop amplification & "
             f"${sitl['amp_ts_max']:.2f}$ (route deviation over estimate error) & SITL\\\\\n")
+    if SAT:
+        rate_rows = (
+            f"Interface rate $\\gamma_{{\\mathrm{{cl}}}}$ & ${G_CERT:.2f}$\\,m/s (largest of "
+            f"{SAT['calibration_flights']} calibration flights, saturating delay attacker, "
+            "cruise $5$--$15$\\,m/s) & SITL\\\\\n"
+            f"Reference rates & ${G_SUP:.3f}$\\,m/s (hover supremum, 674 samples); "
+            "kinematic $15$\\,m/s & real flights\\\\\n"
+            f"Interface domain $\\tau_{{\\mathrm{{lin}}}}$ & ${TAU_LIN_S:g}$\\,s of residual budget "
+            "(largest calibrated) & SITL\\\\\n")
+    else:
+        rate_rows = (
+            f"Interface rate $\\gamma$ & ${G_SUP:.3f}$\\,m/s (supremum, 674 samples); "
+            "kinematic fallback $15$\\,m/s & real flights\\\\\n"
+            "Interface domain $\\tau_{\\mathrm{lin}}$ & $2$\\,s of hidden delay & "
+            "real flights\\\\\n")
     body = (
         "\\begin{tabularx}{\\columnwidth}"
         "{@{}p{2.55cm}@{\\hspace{5pt}}X@{\\hspace{5pt}}p{1.45cm}@{}}\n"
@@ -491,10 +536,7 @@ def block_paperA_tab2():
         "Residual budget $\\Delta(\\theta)$ & $H\\min(\\theta,s)$, $H{=}2$, "
         "$s{=}5$\\,s; measured cap $4.84$\\,s & harness\\\\\n"
         "Benign residual ceiling & $0.178$\\,s (lower window edge) & harness\\\\\n"
-        f"Interface rate $\\gamma$ & ${G_SUP:.3f}$\\,m/s (supremum, 674 samples); "
-        "kinematic fallback $15$\\,m/s & real flights\\\\\n"
-        "Interface domain $\\tau_{\\mathrm{lin}}$ & $2$\\,s of hidden delay & "
-        "real flights\\\\\n"
+        f"{rate_rows}"
         f"Lipschitz constant $L$ & trajectory maximum ${lloc:.3f}$ (random states $1.01$) & "
         "trained model\\\\\n"
         f"Amplification $e^{{LT_c}}$ & ${amp:.2f}$ at $T_c{{=}}1$\\,s & derived\\\\\n"
@@ -595,6 +637,101 @@ def block_sitl():
           "simulation-derived rate (PX4 SITL, delay class) in the window edge",
           f"\\addplot[autocol,thick,dashdotted] coordinates {{{coords(pts, '({:.3f},{:.4f})')}}};\n"
           f"\\addlegendentry{{SITL delay $\\gamma{{=}}{gs:.2f}$\\,m/s}}\n")
+
+
+def block_sat():
+    """Table and macros for the calibrate-then-validate campaign under the
+    saturating attacker. Every number the paper quotes about it, and every
+    certified quantity that depends on the calibrated rate, is a macro here."""
+    h = SAT
+    if not h:
+        return
+    amp = math.exp(L_LOC * T_C)
+    g = h["gamma_cl_m_s"]
+    cap = TAU_LIN_S / H_MAL
+    edge = lambda m, gam=g: min(m / (gam * amp * H_MAL), cap)
+    name = {"calibration": "Calibration (seeds 37--39)", "val_seed": "Held-out seeds",
+            "val_speed": "Off-grid speeds",
+            "val_route": "Held-out route", "val_theta": "Off-grid thresholds"}
+    rows = [("calibration", h["calibration"])] + list(h["validation_by_group"].items())
+    body = ["\\begin{tabularx}{\\columnwidth}{@{}Xrrrrrr@{}}\n\\toprule\n"
+            "\\textbf{Flights} & $n$ & done & est. & route & $r_{\\max}$ & amp.\\\\\n\\midrule\n"]
+    for k, b in rows:
+        if not b:
+            continue
+        body.append(f"{name[k]} & ${b['flights']}$ & ${b['completed']}$ & "
+                    f"${b['est_within_delta_cl']}$ & ${b['within_tube_cl']}$ & "
+                    f"${b['ratio_budget_max_m_s']:.2f}$ & ${b['amplification_max']:.2f}$\\\\\n")
+        if k == "calibration":
+            body.append("\\midrule\n")
+    v = h["validation"]
+    body.append("\\midrule\n"
+                f"All held-out & ${v['flights']}$ & ${v['completed']}$ & ${v['est_within_delta_cl']}$ & "
+                f"${v['within_tube_cl']}$ & ${v['ratio_budget_max_m_s']:.2f}$ & "
+                f"${v['amplification_max']:.2f}$\\\\\n\\bottomrule\n\\end{tabularx}\n")
+    prov = "simulation (PX4 v1.15.4 SITL, results/px4_sitl/px4_sat_headline.json)"
+    write("block_sat_tab.tex", prov, "".join(body))
+
+    c, a = h["calibration"], h["all_attack"]
+    d_def = g * H_MAL * 0.25
+    refm = (2, 5, 10, 20)
+    mac = {
+        "SatRuns": h["runs"], "SatStarted": h["flights_started"],
+        "SatNotStarted": len(h["not_started"]), "SatBenign": h["benign_flights"],
+        "SatAttack": h["attack_flights"],
+        "SatCalN": h["calibration_flights"], "SatValN": h["validation_flights"],
+        "SatGamma": f"{g:.2f}", "SatGammaRealised": f"{h['gamma_cl_realised_m_s']:.2f}",
+        "SatGammaPooled": f"{h['gamma_pooled_m_s']:.2f}",
+        "SatGammaRatio": f"{g / G_SUP:.1f}",
+        "SatCov": f"{100 * h['conformal_coverage_floor']:.1f}",
+        "SatCalDone": c["completed"], "SatCalHoverEst": c["est_within_delta_hover"],
+        "SatValDone": v["completed"], "SatValEst": v["est_within_delta_cl"],
+        "SatValTube": v["within_tube_cl"], "SatValEvaded": v["evaded"],
+        "SatValEstMiss": v["flights"] - v["est_within_delta_cl"],
+        "SatValTubeMiss": v["flights"] - v["within_tube_cl"],
+        "SatValRatio": f"{v['ratio_budget_max_m_s']:.2f}",
+        "SatAllDone": a["completed"], "SatAllEvaded": a["evaded"],
+        "SatAllHoverEst": a["est_within_delta_hover"],
+        "SatAllHoverEstMiss": a["flights"] - a["est_within_delta_hover"],
+        "SatAllHoverTube": a["within_tube_hover"],
+        "SatAllHoverTubeMiss": a["flights"] - a["within_tube_hover"],
+        "SatAmp": f"{a['amplification_max']:.2f}",
+        "SatTubeUse": f"{100 * a['tube_use_max']:.0f}",
+        "SatSlipMax": f"{a['arrival_slip_max_s']:.1f}",
+        "SatBudgetUsed": f"{100 * a['budget_used_mean']:.0f}",
+        "SatAttackOnly": f"{a['attack_only_est_err_max_m']:.1f}",
+        "SatEstMax": f"{a['attr_est_err_max_m']:.1f}", "SatDevMax": f"{a['attr_route_dev_max_m']:.1f}",
+        "SatTauLin": f"{TAU_LIN_S:g}", "SatCap": f"{cap:g}",
+        "SatDeltaDef": f"{d_def:.2f}", "SatRhoDef": f"{d_def * amp:.2f}",
+        "SatRhoDefGlobal": f"{d_def * math.exp(1.01 * T_C):.2f}",
+        "SatPairings": sum(1 for _ in open(RESULTS / "px4_sitl" / "px4_sat_pairings.jsonl")),
+        "SatProduct": f"{g * amp:.1f}",
+        "SatEdgeTwo": f"{edge(2):.2f}", "SatEdgeFive": f"{edge(5):.2f}",
+        "SatEdgeTen": f"{edge(10):.2f}", "SatEdgeTwenty": f"{edge(20):.2f}",
+        "SatDeltaAtTen": f"{H_MAL * edge(10):.2f}",
+        "SatMinMargin": f"{g * amp * H_MAL * 0.25:.1f}",
+        "SatWindowMargin": f"{g * amp * H_MAL * BENIGN_CEIL_S:.1f}",
+        "SatCapMargin": f"{g * amp * TAU_LIN_S:.1f}",
+        "SatGammaReq": f"{10 / (amp * H_MAL * 0.25):.2f}",
+        "SatHeadroom": f"{10 / (amp * H_MAL * 0.25) / g:.1f}",
+        "SatRefCertified": sum(edge(m) >= 0.25 for m in refm),
+        "SatRefFloor": f"{sum(edge(m) >= 0.25 for m in refm) / len(refm):.2f}",
+        "SatKinRho": f"{15 * H_MAL * 0.25 * amp:.1f}",
+        "SatKinWindowMargin": f"{15 * amp * H_MAL * BENIGN_CEIL_S:.1f}",
+        "SatKinEdgeTwenty": f"{edge(20, 15.0):.3f}",
+        "SatHoverEdgeTen": f"{edge(10, G_SUP):.2f}",
+        "SatHoverMinMargin": f"{G_SUP * amp * H_MAL * 0.25:.2f}",
+    }
+    for vv, w in ((5, "Five"), (10, "Ten"), (15, "Fifteen")):
+        if f"{vv}" in h["gamma_cl_by_speed"]:
+            mac["SatGamma" + w] = f"{h['gamma_cl_by_speed'][f'{vv}']:.2f}"
+    for k, key in (("val_seed", "Seed"), ("val_speed", "Speed"), ("val_route", "Route"), ("val_theta", "Theta")):
+        b = h["validation_by_group"].get(k)
+        if b:
+            mac[f"SatVal{key}N"] = b["flights"]
+            mac[f"SatVal{key}Ratio"] = f"{b['ratio_budget_max_m_s']:.2f}"
+    lines = "".join(f"\\newcommand{{\\{k}}}{{{x}}}\n" for k, x in mac.items())
+    write("sat_numbers.tex", prov, lines)
 
 
 def block_paperC_fig5_alltopo():
@@ -750,6 +887,7 @@ def main() -> int:
     block_paperA_tab2()
     block_paperA_fig_budget()
     block_sitl()
+    block_sat()
     ledger()
     return 0
 

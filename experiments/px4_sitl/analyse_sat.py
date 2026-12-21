@@ -142,7 +142,9 @@ def main() -> int:
                 "amplification_max": mx("amplification"),
                 "tube_use_max": round(max(r["attr_route_dev_max_m"] / r["rho_cl_m"] for r in rs), 3),
                 "arrival_slip_max_s": mx("arrival_slip_s"),
-                "budget_used_mean": round(st.fmean(r["budget_used"] for r in rs), 3)}
+                "budget_used_mean": round(st.fmean(r["budget_used"] for r in rs), 3),
+                "ev_fused_fraction_min": min((r["ev_pos_fused_fraction"] for r in rs
+                                              if r.get("ev_pos_fused_fraction") is not None), default=None)}
 
     summ = []
     for g in ("calibration", "val_seed", "val_speed", "val_route", "val_theta"):
@@ -167,6 +169,11 @@ def main() -> int:
         "protocol": "calibrate on seeds 37-39, validate on held-out seeds/speeds/route/thresholds",
         "runs": len(rows), "flights_started": sum(r["started"] for r in rows),
         "not_started": not_started, "attack_without_benign_pair": unpaired,
+        # harness health: every aiding report offered to the estimator was fused
+        "benign_flights": sum(r["kind"] == "benign" and r["started"] for r in rows),
+        "benign_ev_fused_fraction_min": min((r["ev_pos_fused_fraction"] for r in rows
+                                             if r["kind"] == "benign" and r.get("ev_pos_fused_fraction") is not None),
+                                            default=None),
         "attack_flights": len(att), "calibration_flights": n, "validation_flights": len(val),
         "gamma_cl_m_s": gamma_cl, "gamma_cl_realised_m_s": gamma_cl_realised,
         "gamma_cl_by_speed": by_speed, "gamma_hover_m_s": GAMMA_HOVER,

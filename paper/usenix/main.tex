@@ -47,6 +47,7 @@
 % Numbers of the closed-loop PX4 campaign, machine-generated from
 % results/px4_sitl/ by experiments/make_paper_figures.py.
 \input{figures/sitl_numbers.tex}
+\input{figures/sat_numbers.tex}
 
 
 
@@ -82,16 +83,19 @@ from the detector's threshold, on how far such an attack can move the UAV: for
 a flight corridor of a given width, the loosest threshold that still keeps
 every evading attack inside it. Two measurements make the bound
 informative: hidden delay saturates at $4.84$\,s over $15{,}392$ relay hops,
-and each second of delay costs at most $1.625$\,m of position error across $674$
-samples from real jamming and spoofing flights. Because this rate is measured
-rather than proved, the guarantee is conditional, and we test it: in
-closed-loop PX4 simulation under the delay attack itself, every flight that
-fuses reports at their authenticated generation time stays inside the
-certified tube, although the measured rate is higher than on the real flights,
-whereas fusing on arrival or rejecting late reports loses the route. Under the
-stated conditions, the composed defence certifies a non-empty detector window
-where neither layer does so alone, which lets operators set thresholds against
-the contingency buffers they already declare for flight approval.
+and the rate at which delay becomes position error, calibrated in closed-loop
+PX4 simulation under an attacker that spends the whole hidden budget, is at
+most $\SatGamma$\,m/s over $\SatCalN$ flights, against a kinematic worst case
+of $15$\,m/s. Because this rate is measured rather than proved, the guarantee
+is conditional, and we test it on $\SatValN$ flights that played no part in
+the calibration, with unseen seeds, airspeeds, thresholds and a different
+route: the error bound holds in $\SatValEst$ of them and the certified tube in
+$\SatValTube$. A rate taken from real jamming and spoofing flights in hover
+would have been \SatGammaRatio{} times too low, and an estimator that fuses on
+arrival or rejects late reports loses the route. Under the stated conditions,
+the composed defence certifies a non-empty detector window where neither layer
+does so alone, which lets operators set thresholds against the contingency
+buffers they already declare for flight approval.
 \end{abstract}
 
 
@@ -131,9 +135,10 @@ a \emph{cross-layer pairing}: the interval during which a network attack is
 active, joined to the interval of degraded navigation it induces and tagged with
 the strength of the evidence for that link. We ingest five public datasets
 under it, four that observe the network layer (one of which also records the
-flight) and one navigation benchmark; three of them supply the constants of the
-certificate, and a closed-loop PX4 software-in-the-loop (SITL) campaign adds
-flights under the attack class of the theorem itself. Second, on these objects we prove
+flight) and one navigation benchmark; they supply the detector and budget
+constants and a real-flight reference for the interface, and a closed-loop PX4
+software-in-the-loop (SITL) campaign calibrates and tests the interface under
+the attack class of the theorem itself. Second, on these objects we prove
 that a detector's alarm threshold determines a lower bound on the fraction of
 missions that complete, against an adversary who knows the threshold and stays
 below it. The bound chains three steps. A residual-budget lemma limits the delay
@@ -141,19 +146,26 @@ an evading attacker can hide, a measured rate $\gamma$ converts that delay into
 position error, and a Gr\"onwall argument bounds the resulting deviation from
 the planned route.
 
-Measurement is what makes the bound useful. Hidden delay saturates at the
-contact-window slack, as we verify over $15{,}392$ relay hops, and $\gamma$,
-estimated at $674$ post-onset samples of real jamming and spoofing flights, is
-an order of magnitude below the kinematic worst case. Under the measured rate, the
-detector's default setting ($\theta=0.25$\,s in the released
-detector~\cite{datamut2026}) lies inside the certified window for every
-corridor of $5$\,m or more. The same measurements also limit the claim. The rate
-varies by $6.1\times$ with attack type, satellite visibility and staleness, and
-it is calibrated on hover flights of a single airframe. When we fly the delay
-attack itself in closed-loop simulation, the rate does not depend on airspeed
-but is up to \SitlGammaTsRatio{} times higher, and the certified tube holds only
-because the control loop amplifies less than the bound allows; an estimator
-that ignores generation timestamps loses the route altogether. The middle step of the
+Measurement is what makes the bound useful, and also what limits it. Hidden
+delay saturates at the contact-window slack, as we verify over $15{,}392$ relay
+hops. The rate $\gamma$ we first estimate at $674$ post-onset samples of real
+jamming and spoofing flights, where it peaks at $1.625$\,m/s, an order of
+magnitude below the kinematic worst case, and varies by $6.1\times$ with attack
+type, satellite visibility and staleness. Those are hover flights of a single
+airframe under other attacks, so we do not certify with that number. We fly the
+delay attack itself in closed-loop simulation, against an attacker that holds
+every report at each malicious hop until just below the detector's threshold,
+and take the largest rate over $\SatCalN$ calibration flights,
+$\gamma_{\mathrm{cl}}=\SatGamma$\,m/s. We then test the calibrated bound on
+$\SatValN$ flights that had no part in choosing it: held-out seeds, airspeeds
+and thresholds off the calibration grid, and a different route. The bound on
+estimate error holds in $\SatValEst$ of them and the certified tube in
+$\SatValTube$. The hover rate would have failed, with the estimate error above
+its bound in $\SatAllHoverEstMiss$ of the $\SatAttack$ attacked flights, and an
+estimator that ignores generation timestamps loses the route altogether. Under
+the calibrated rate, the detector's default setting ($\theta=0.25$\,s in the
+released detector~\cite{datamut2026}) lies inside the certified window for
+every corridor of $\SatMinMargin$\,m or more. The middle step of the
 chain is therefore an empirical calibration rather than a proof, and we present
 the result as a conditional guarantee, not as security established end to end.
 
@@ -166,18 +178,20 @@ flag, and the harness sweeps the detector threshold to measure recall and false
 alarms across three topologies.
 \item \textbf{An interface that is measured rather than assumed
 (\S\ref{sec:interface}).} Measurement tightens the residual-budget lemma into a
-saturating bound, and a per-sample campaign shows how $\gamma$ depends on
-operating conditions, so the certificate is evaluated at the supremum.
+saturating bound, and a per-sample campaign on real flights shows how $\gamma$
+depends on operating conditions, which is why the certified rate is calibrated
+in closed loop on the attack class itself.
 \item \textbf{A composition theorem (\S\ref{sec:theorem}).} We prove the
 composed guarantee and its soundness, and state it as a certifiable detector
 window: the loosest threshold $\theta^{*}(m)$ that keeps every evading attack
 inside a corridor of half-width $m$.
-\item \textbf{Closed-loop validation on the delay class
-(\S\ref{sec:sitl}).} A PX4 SITL campaign injects threshold-evading forwarding
-delays during cruise, measures $\gamma$ on the attack class of the theorem and
-its dependence on airspeed, checks the certified tube against flown
-trajectories, and shows what authenticated timestamps and a freshness check do
-and do not achieve. It also shows where our own calibration is optimistic.
+\item \textbf{Closed-loop calibration with held-out validation
+(\S\ref{sec:sitl}).} A PX4 SITL campaign injects threshold-saturating
+forwarding delays during cruise, calibrates $\gamma$ on one set of flights, and
+tests the resulting error bound and tube on held-out seeds, airspeeds,
+thresholds and a different route. It also shows what authenticated timestamps
+and a freshness check do and do not achieve, and that the real-flight hover
+rate does not transfer.
 \item \textbf{Instantiation and an open artifact (\S\ref{sec:eval}).} Among the
 configurations we compare, only the composed one certifies a non-empty window
 against an evading attacker. Every figure and table emerge from committed result files.
@@ -195,13 +209,15 @@ actuator saturation, the certificate makes no statement.
 authentic aiding report per certification horizon $T_c$. A delay adversary, who
 postpones reports without suppressing or altering them, satisfies this by
 construction; a persistent-denial adversary does not.
-\item\label{c:interface} \textbf{Interface transfer.} The measured rate $\gamma$
-applies to the deployment: the estimator fuses each report against its
-authenticated generation time (\S\ref{sec:sitl}), and the hidden delay stays
-within the range $\Delta(\theta)\le\tau_{\mathrm{lin}}$ over which the rate
-was observed. This is the weakest condition, because $\gamma$ is calibrated on
-one real airframe in hover, is not constant (\S\ref{sec:gammastability}), and
-is exceeded on a simulated airframe in cruise (\S\ref{sec:sitl}).
+\item\label{c:interface} \textbf{Interface transfer.} The calibrated rate
+$\gamma$ applies to the deployment: the estimator fuses each report against its
+authenticated generation time, with a fusion horizon that covers the tolerated
+age (\S\ref{sec:sitl}), and the hidden delay stays within the range
+$\Delta(\theta)\le\tau_{\mathrm{lin}}$ that the calibration covers. This is the
+weakest condition. The rate is calibrated in simulation on one airframe model
+and validated on held-out flights of the same model, and a rate taken from real
+hover flights under other attacks did not transfer (\S\ref{sec:sitl}); a
+deployment must repeat the calibration on its own estimator.
 \end{enumerate}
 Throughout, ``certified'' means proved under \ref{c:lip}--\ref{c:interface}. The
 bound also concerns a proportion of missions drawn from a stated distribution
@@ -763,8 +779,8 @@ Below the slack the residual budget grows linearly in $\theta$, and above it
 the budget saturates at $Hs=10$\,s. Saturation bounds what an evading attacker
 can hide, but the certificate does not extend that far: the interface model of
 \S\ref{sec:gammastability} is supported by measurement only for
-$\Delta(\theta)\le\tau_{\mathrm{lin}}\approx2$\,s, that is, for
-$\theta\le1$\,s at $H=2$, so every certified claim in this paper concerns
+$\Delta(\theta)\le\tau_{\mathrm{lin}}=\SatTauLin$\,s, that is, for
+$\theta\le\SatCap$\,s at $H=2$, so every certified claim in this paper concerns
 thresholds well below the slack. We
 verify the cap directly on the released harness. Over
 $15{,}392$ observed hops across three topologies, two attack modes and eight
@@ -803,27 +819,27 @@ Eq.~\eqref{eq:staleness} to
 \label{eq:gamma}
 \Norm{\delta u}\;\le\;\gamma\cdot\Delta(\theta),\qquad \gamma\ll v_{\max},
 \end{equation}
-where $\gamma$ (metres of position error per second of degradation) is measured
-on real GPS-spoofing and GPS-jamming flights of the PX4 airframe family that
+where $\gamma$ (metres of position error per second of residual budget) is
+measured. We measure it twice. The first measurement uses real GPS-spoofing and GPS-jamming flights of the PX4 airframe family that
 the navigation model represents (Table~\ref{tab:whelan}). A benign flight fixes
 the pre-attack noise floor. For the attack flights we report, as an explicit
 switch, the post-onset growth rate of both the raw receiver fix that the
 attacker injects and the EKF-filtered position on which the controller acts;
 the certificate consumes the latter.
 
-The calibration flights contain jamming and spoofing rather than forwarding
-delay, so transferring the rate requires an argument and a test. The argument
-is physical. A delayed report leaves the estimator without fresh information,
-and the EKF coasts on inertial data; this is the jamming regime, in which
-$\gamma$ is lowest (Table~\ref{tab:gamma}). We nevertheless evaluate the
-certificate at the spoofing supremum, which is conservative for pure staleness.
-The test is \S\ref{sec:sitl}, which measures the rate on forwarding delay
-itself, in cruise. For an estimator that fuses each report at its generation
-time it confirms the order of magnitude and the independence from airspeed,
-but not the conservativeness: the simulated rate exceeds the hover supremum.
-For one that fuses on arrival it refutes the transfer outright: a
-stale report passes the innovation gate and drags the estimate as a
-counterfeit fix would.
+These flights contain jamming and spoofing rather than forwarding delay, and
+they are flown in hover, so they show how $\gamma$ behaves
+(\S\ref{sec:gammastability}) but cannot fix its value for the attack class of
+the theorem. The physical argument for a transfer is that a delayed report
+leaves the estimator without fresh information, so that it coasts on inertial
+data as it does under jamming. The argument misses a cost: an estimator
+configured to accept reports up to $\Delta$ old must itself run that far behind
+its sensors, and this tolerated age, more than the adversary's use of it, is
+what degrades the estimate (\S\ref{sec:sitl}). The second measurement therefore
+calibrates $\gamma$ in closed loop on forwarding delay itself, in cruise, and
+it is the one the certificate uses. For an estimator that fuses on arrival
+neither measurement applies: a stale report passes the innovation gate and
+drags the estimate as a counterfeit fix would.
 
 \begin{table}[t]
 \centering
@@ -844,41 +860,24 @@ calibration data for $\gamma$; they are not released as pairing records
 \subsection{Dependence of $\gamma$ on Operating Conditions}
 \label{sec:gammastability}
 Everything downstream consumes $\gamma$ as a single number, so we estimate it
-at every post-onset sample of the calibration flights, $674$ in total, and
+at every post-onset sample of the real flights, $674$ in total, and
 record the operating conditions at each. It is not a single number: $\gamma$
 varies by $6.1\times$ between its median and its supremum, and the variation is
 systematic rather than random.
 
-\emph{Choice of estimator.} The two available estimators of $\gamma$ disagree
-qualitatively. Writing $e(t)$ for the position error and $t_0$ for the attack
-onset,
-\begin{equation}
-\label{eq:gammaest}
-\gamma_{\mathrm{cum}}(t)=\frac{e(t)}{t-t_0},
-\qquad
-\gamma_{\Delta}(t)=\frac{e(t)-e(t_0)}{t-t_0}.
-\end{equation}
-Onset is declared when the error crosses a detection threshold, so $e(t_0)$ is
-non-zero: it is $0.64$\,m for jamming at the receiver and $9.27$\,m for
-spoofing, where the injected fix has already been displaced a long way before
-the threshold fires. Dividing this offset by a small $t-t_0$ makes
-$\gamma_{\mathrm{cum}}$ diverge, reaching $8.6$\,m/s below one second of
-staleness, a value that reflects the detector rather than the attack. Because
-Lemma~\ref{lem:residual} bounds only the delay the attacker causes, the
-perturbation attributable to it is the error accrued since onset, and
-$\gamma_{\Delta}$ is the estimator the composition may use. Had we used
-$\gamma_{\mathrm{cum}}$, we would have obtained $\gamma\approx8.6$\,m/s at short
-staleness, above $\gamma_{\mathrm{req}}=6.14$\,m/s, and would have reported the
-framework as unusable on the basis of a measurement artefact.
+We use the baseline-corrected estimator
+$\gamma_{\Delta}(t)=(e(t)-e(t_0))/(t-t_0)$, with $e$ the position error and
+$t_0$ the attack onset. The uncorrected ratio $e(t)/(t-t_0)$ diverges at short
+staleness, to $8.6$\,m/s, for a reason that reflects the onset detector and not
+the attack (Appendix~\ref{app:gamma}).
 
-\emph{Factors that influence $\gamma$.} Table~\ref{tab:gamma} gives the
-per-flight rates, and Appendix~\ref{app:gamma} the per-sample distribution
-binned by factor. Three dependences are visible, each with a physical
+\emph{Factors that influence $\gamma$.} Appendix~\ref{app:gamma} gives the
+per-flight rates and the per-sample distribution binned by factor. Three dependences are visible, each with a physical
 mechanism. Attack type changes $\gamma$ by $2.6\times$. Jamming removes
 information, so the estimator gates out the missing fix and dead-reckons at the
 inertial drift rate; spoofing injects information that the estimator accepts,
 so error accrues at whatever rate the adversary chooses, which is why the
-certificate for the delay class is evaluated at the spoofing rate. The GNSS condition matters as expected: with fewer than $11$ satellites in
+supremum is set by the spoofing flight. The GNSS condition matters as expected: with fewer than $11$ satellites in
 view the median rate is roughly ten times that with $11$ to $14$
 (Table~\ref{tab:gammacamp}), and the fitted coefficient on satellite count is
 negative, although the two sparsest bins are not ordered. Staleness has the largest effect, and a non-monotonic one:
@@ -887,46 +886,31 @@ $0.02$\,m/s beyond $40$\,s, because the error saturates while the denominator
 continues to grow. A sound certificate must therefore use the supremum rather
 than the average.
 
-\begin{table}[t]
-\centering
-\caption{Per-flight rates $\gamma$: the coarse calibration obtained from a
-single scalar per flight. The $2.6\times$ spread across attack types is visible
-here; the finer structure appears in Table~\ref{tab:gammacamp}.}
-\label{tab:gamma}
-\small
-\renewcommand{\arraystretch}{1.05}
-\input{figures/block_paperD_tab_gamma.tex}
-\end{table}
-
-\emph{Consequences for the certificate.} The certificate is evaluated at the
-supremum over the conditions it claims to cover, $\gamma=1.625$\,m/s, the only
-value of $\gamma$ used in the remainder of the paper. It is $1.19\times$ the
-per-flight secant rate of $1.365$\,m/s, so the coarser calibration is mildly
-optimistic, and it lies almost an order of magnitude below
-$v_{\max}=15$\,m/s; that gap is the slack that decides whether the detector's
-operating point is certifiable. At $\theta=0.25$\,s the resulting tube radius is
-$2.65$\,m (\S\ref{sec:worked}), so the operating point is certified at every
-corridor of $5$\,m or more but not at $2$\,m, and at a $10$\,m corridor the
-window edge is $\theta^{*}=0.94$\,s (the secant would give $1.12$\,s). The
-campaign varies attack type, GNSS condition and staleness well, airspeed poorly
-(post-onset horizontal speed never exceeds $3.6$\,m/s, against a cruise
-speed of $15$\,m/s), and
-platform and flight mode not at all. A factor we could not vary is reported as
-unvaried, not as having no effect, so the $6.1\times$ spread is a lower bound
-on the variability a deployment would encounter; this is
-condition~\ref{c:interface}.
+\emph{Consequences for the certificate.} Three requirements follow. The rate
+must be a supremum over the conditions the certificate claims to cover, not an
+average: on these flights the supremum is $1.625$\,m/s, $1.19\times$ the
+per-flight secant rate of $1.365$\,m/s and almost an order of magnitude below
+$v_{\max}=15$\,m/s. It must be baseline-corrected. And it must be measured
+under the conditions of the claim. The real flights vary attack type, GNSS
+condition and staleness well, airspeed poorly (post-onset horizontal speed
+never exceeds $3.6$\,m/s, against a cruise speed of $15$\,m/s), and platform,
+flight mode and attack class not at all. A factor we could not vary is reported
+as unvaried, not as having no effect. We therefore keep $1.625$\,m/s as a
+real-flight reference and do not certify with it. The rate the certificate
+uses, $\gamma_{\mathrm{cl}}=\SatGamma$\,m/s, is calibrated on forwarding delay
+in cruise (\S\ref{sec:sitl}), and it is \SatGammaRatio{} times the hover value;
+this is condition~\ref{c:interface}.
 
 \emph{Domain of the linear model.} Eq.~\eqref{eq:gamma} holds while the
-EKF still corrects against its last accepted fix, which on the calibration
-flights covers $\Delta(\theta)\le\tau_{\mathrm{lin}}\approx2$\,s; beyond it,
-IMU-only propagation makes the error grow quadratically
-(Appendix~\ref{app:lindomain}). We therefore restrict the certificate to
-$\Delta(\theta)\le\tau_{\mathrm{lin}}$, which caps every certified threshold at
-$\tau_{\mathrm{lin}}/H=1$\,s. $\Delta=0.50$\,s at the operating point and
-$1.89$\,s at the $10$\,m window edge lie inside this domain. For a $20$\,m
-corridor the tube alone would admit $\theta=1.89$\,s ($\Delta=3.78$\,s); that
-value lies outside the domain, so we report the cap, $\theta^{*}(20\,\mathrm{m})=1$\,s,
-and make no claim above it.
+EKF still corrects against its last accepted fix; beyond that, IMU-only
+propagation makes the error grow quadratically (Appendix~\ref{app:lindomain}).
+We restrict the certificate to the residual budgets that the closed-loop
+calibration covers, $\Delta(\theta)\le\tau_{\mathrm{lin}}=\SatTauLin$\,s, which
+caps every certified threshold at $\tau_{\mathrm{lin}}/H=\SatCap$\,s; this is
+also the largest report age that the estimator's delay buffer accommodates in
+our configuration. $\Delta=0.50$\,s at the operating point lies well inside the
+domain. Where the tube alone would admit a looser threshold, for corridors of
+$\SatCapMargin$\,m and more, we report the cap and make no claim above it.
 
 % =====================================================================
 \section{The Composition Theorem}
@@ -1092,8 +1076,9 @@ a re-anchoring interval stretched by denial, the bound becomes loose.
 % =====================================================================
 This section instantiates the constants of the theorem and asks how loose a
 detector each corridor admits and whether the default setting,
-$\theta=0.25$\,s, is admitted (\S\ref{sec:certfloor}), whether the chain
-survives flights under the delay attack itself (\S\ref{sec:sitl}), whether
+$\theta=0.25$\,s, is admitted (\S\ref{sec:certfloor}), how the interface
+rate is calibrated and whether the calibrated chain holds on flights that did
+not choose it (\S\ref{sec:sitl}), whether
 composing the layers improves on either alone (\S\ref{sec:dominance}), and how
 much of the construction rests on measurement (Appendix~\ref{sec:provenance_dist}).
 
@@ -1124,7 +1109,7 @@ inputs is $\hat L_{\mathrm{loc}}\approx1.18$. Every
 certified quantity uses the larger, local value, which widens the tube and
 narrows the window: with $T_c=1$\,s the amplification is
 $e^{\hat L_{\mathrm{loc}}T_c}=3.26$ (global: $2.75$), and at $\theta{=}0.25$\,s
-the tube is $2.65$\,m (global: $2.24$\,m, with the same conclusion). The model
+the tube is $\SatRhoDef$\,m (global: $\SatRhoDefGlobal$\,m). The model
 is trained on a transparent synthetic dataset and its constants are held fixed.
 It is a model of the receiver-side monitor, not of the airframe, so its $L$
 enters as the amplification of the stage that consumes the navigation solution
@@ -1137,7 +1122,8 @@ source.
 \caption{Instantiated constants of the chain and where each comes from.
 ``Trained model'' is the released checkpoint of Eq.~\eqref{eq:refmodel};
 ``real flights'' are the hover flights of Table~\ref{tab:whelan}; ``SITL'' is
-the closed-loop campaign of \S\ref{sec:sitl}.}
+the closed-loop campaign of \S\ref{sec:sitl}, which supplies the rate the
+certificate uses.}
 \label{tab:constants}
 \footnotesize
 \renewcommand{\arraystretch}{1.05}
@@ -1152,16 +1138,17 @@ hops, and the detector setting $\theta=0.25$\,s. \emph{(1) Threshold to budget.}
 Since $\theta<s=5$\,s, Lemma~\ref{lem:residual} gives
 $\Delta(\theta)\le H\theta=0.50$\,s of undetected staleness; the
 threshold-aware attacker of \S\ref{sec:interface} realises $0.36$\,s of it
-(median; maximum $0.41$\,s). \emph{(2) Budget to perturbation.} With the
-measured rate $\gamma=1.625$\,m/s, Eq.~\eqref{eq:gamma} gives
-$\Norm{\delta u}\le0.81$\,m; the kinematic bound would instead give $7.5$\,m.
+(median; maximum $0.41$\,s), and the saturating attacker of \S\ref{sec:sitl}
+nearly all of it. \emph{(2) Budget to perturbation.} With the
+calibrated rate $\gamma_{\mathrm{cl}}=\SatGamma$\,m/s, Eq.~\eqref{eq:gamma} gives
+$\Norm{\delta u}\le\SatDeltaDef$\,m; the kinematic bound would instead give $7.5$\,m.
 \emph{(3) Perturbation to tube.} With $\hat L_{\mathrm{loc}}=1.181$ and
-$T_c=1$\,s, the tube radius is $\rho=0.8125\,e^{1.181}\approx2.65$\,m.
-\emph{(4) Tube to window.} For any corridor margin $m\ge2.65$\,m, the mission is
+$T_c=1$\,s, the tube radius is $\rho=\SatDeltaDef\,e^{1.181}\approx\SatRhoDef$\,m.
+\emph{(4) Tube to window.} For any corridor margin $m\ge\SatRhoDef$\,m, the mission is
 certified to complete; equivalently, $\theta=0.25$\,s lies below
 $\theta^{*}(m)$ for every such corridor. Of the reference margins
-$\{2,5,10,20\}$\,m, only the $2$\,m stress case fails
-($\theta^{*}=0.19$\,s). Under the
+$\{2,5,10,20\}$\,m, $\SatRefCertified$ admit the default setting
+($\theta^{*}=\SatEdgeTwo$, $\SatEdgeFive$, $\SatEdgeTen$ and $\SatEdgeTwenty$\,s). Under the
 kinematic bound, step (3) instead yields $\rho\approx24.4$\,m, which exceeds
 every reference margin; whether the operating point is certified is therefore decided by
 the empirical calibration, not by the theorem. Fig.~\ref{fig:budget} (Appendix~\ref{app:supp}) shows the measured undetected budget that
@@ -1177,22 +1164,24 @@ The result of the paper is the window edge $\theta^{*}(m)$ of
 Eq.~\eqref{eq:thetastar}: the loosest detector setting whose worst-case evading
 attack still fits a corridor of margin $m$. Fig.~\ref{fig:sensitivity} plots it
 with the hop count fixed at the value for the topology ($H=2$ for the grid).
-Under the measured interface the edge is $0.19$\,s at $2$\,m, $0.47$\,s at
-$5$\,m and $0.94$\,s at $10$\,m, and from $m=10.6$\,m onward it stays at the
-domain cap $\tau_{\mathrm{lin}}/H=1$\,s. The window is bounded below as well:
-a detector tighter than the largest benign forwarding residual ($0.178$\,s)
+Under the calibrated interface the edge is $\SatEdgeTwo$\,s at $2$\,m,
+$\SatEdgeFive$\,s at $5$\,m and $\SatEdgeTen$\,s at $10$\,m, and from
+$m=\SatCapMargin$\,m onward it stays at the domain cap
+$\tau_{\mathrm{lin}}/H=\SatCap$\,s. The window is bounded below as well: a
+detector tighter than the largest benign forwarding residual ($0.178$\,s)
 raises false alarms on honest relays. The certifiable window at $10$\,m is
-therefore $[0.178,\,0.94]$\,s, and the default setting $\theta=0.25$\,s lies
-inside the window of every corridor of $2.65$\,m or more. At $2$\,m the edge
-is only just above the benign ceiling, so a $2$\,m corridor admits almost no
-usable detector. Without the amplification factor (\S\ref{sec:theorem}) the
-edge would be $0.62$\,s at $2$\,m; \S\ref{sec:sitl} shows that reading to be
-too optimistic at the hover rate, and we do not certify it.
+therefore $[0.178,\,\SatEdgeTen]$\,s, and the default setting $\theta=0.25$\,s
+lies inside the window of every corridor of $\SatMinMargin$\,m or more.
+Corridors narrower than $\SatWindowMargin$\,m admit no usable detector: their
+edge lies below the benign ceiling. At the rate of the real hover flights the
+$10$\,m edge would have been $\SatHoverEdgeTen$\,s and the default setting
+certified from $\SatHoverMinMargin$\,m; \S\ref{sec:sitl} shows that reading to
+be unsound, and we do not certify it.
 
 A completion floor over a mission distribution follows from the edge: by
 Eq.~\eqref{eq:floor} it is the probability that a mission's corridor satisfies
 $\theta\le\theta^{*}(m)$. For the four reference margins with equal weight it
-is $0.75$ at $\theta=0.25$\,s, a figure that describes the reference set and
+is $\SatRefFloor$ at $\theta=0.25$\,s, a figure that describes the reference set and
 not the certificate.
 The temporal conjunct $N\Delta(\theta)\le\kappa T$ is not evaluated
 numerically, because the anchor does not record mission durations;
@@ -1201,10 +1190,10 @@ numerically, because the anchor does not record mission durations;
 The interface mapping decides the outcome. Under the kinematic worst case the
 edge lies below the benign ceiling for every corridor narrower than $17.4$\,m,
 so no usable detector is certified there, and it reaches only $0.205$\,s at
-$20$\,m, which excludes $\theta=0.25$\,s. Under the measured mapping the
-default setting is certified with headroom: the rate would have to exceed
-$\gamma_{\mathrm{req}}=6.14$\,m/s (at a $10$\,m corridor), which is $3.8$ times
-the measured supremum, before the operating point left the window. We consider
+$20$\,m, which excludes $\theta=0.25$\,s. Under the calibrated mapping the
+default setting is certified at a $10$\,m corridor with headroom: the rate
+would have to exceed $\gamma_{\mathrm{req}}=6.14$\,m/s, $\SatHeadroom$ times the
+calibrated value, before the operating point left the window. We consider
 this the principal finding of the paper: in
 the settings we evaluate, whether cross-layer certification is useful depends on
 a measurement of how attacks propagate into state error, not on the proof
@@ -1225,7 +1214,6 @@ machinery.
   tick label style={font=\footnotesize},
   label style={font=\footnotesize}]
 \input{figures/block_paperA_fig4_sensitivity.tex}
-\input{figures/block_sitl_edge.tex}
 \end{loglogaxis}
 \end{tikzpicture}
 \caption{Main result: the certifiable detector window. The edge
@@ -1234,92 +1222,93 @@ loosest detector setting whose worst-case evading tube still fits a corridor of
 margin $m$ (grid topology, $H{=}2$, $\hat L_{\mathrm{loc}}{=}1.181$,
 $T_c{=}1$\,s). The window (shaded) is bounded below by the measured benign
 residual ceiling ($0.178$\,s, the smallest threshold with no false alarms) and
-above by the edge, which flattens at $\tau_{\mathrm{lin}}/H=1$\,s where the
-measured interface is no longer supported. The thin line is the edge without
-the amplification factor, and the dash-dotted line the edge at the rate
-measured on the delay class in simulation (\S\ref{sec:sitl}). A mapping certifies the default setting if and only
-if its curve lies above the $\theta{=}0.25$\,s line: the measured rate does so
-for $m\ge2.65$\,m, with a $3.8\times$ margin in $\gamma$ at $10$\,m, and the
-kinematic worst case does not at any margin shown.}
+above by the edge, which flattens at $\tau_{\mathrm{lin}}/H=\SatCap$\,s where
+the calibration ends. The dotted line is the edge at the rate of the real
+hover flights, shown for reference and not certified (\S\ref{sec:sitl}). A
+mapping certifies the default setting if and only if its curve lies above the
+$\theta{=}0.25$\,s line: the calibrated rate does so for $m\ge\SatMinMargin$\,m,
+and the kinematic worst case does not at any margin shown.}
 \label{fig:sensitivity}
 \end{figure}
 
-\subsection{Closed-Loop Validation on the Delay Class}
+\subsection{Closed-Loop Calibration and Held-Out Validation}
 \label{sec:sitl}
 No public source records a flight under an evading forwarding delay, so we fly
-the attack in simulation. An unmodified PX4 v1.15.4 estimator and controller,
-with a two-line patch documented in the artifact, fly a simulated quadrotor
-around a $1$\,km circuit at $5$, $10$ and $15$\,m/s. Its
-own GNSS is off, and it navigates on a $5$\,Hz stream of position and velocity
-reports (noise $0.3$\,m and $0.2$\,m/s) that reaches it over three relay hops
-whose benign residuals are resampled from the harness of \S\ref{sec:harness}.
-Two hops are malicious and, during cruise, add the largest delay that keeps
-every per-hop residual below $\theta$. Each attacked flight is paired with a
-benign flight of the same seed, and \emph{attributable} denotes the difference
-between the two. We compare three estimators. The first fuses each report at
-its generation time, with the fusion horizon raised to cover the tolerated age,
-which is what condition~\ref{c:interface} assumes. The second fuses on
-arrival. The third fuses at generation time but keeps the benign horizon, and
-so drops older reports: a freshness check. Table~\ref{tab:sitl} summarises the
-\SitlFlights{} flights.
+the attack in simulation, calibrate the interface rate on one set of flights
+and test it on another.
+
+\emph{Setup.} An unmodified PX4 v1.15.4 estimator and controller, with a
+two-line patch documented in the artifact, fly a simulated quadrotor around a
+$1$\,km rectangular circuit. Its own GNSS is off, and it navigates on a
+$5$\,Hz stream of position and velocity reports (noise $0.3$\,m and
+$0.2$\,m/s) that reaches it over three relay hops whose benign residuals are
+resampled from the harness of \S\ref{sec:harness}. Two hops are malicious. The
+estimator fuses each report at its authenticated generation time, with the
+fusion horizon raised to cover the tolerated age, which is what
+condition~\ref{c:interface} assumes. Each attacked flight is paired with a
+benign flight of the same seed, airspeed and route at the default horizon, and
+\emph{attributable} denotes the difference between the two; it therefore
+includes what tolerating the age costs.
+
+\emph{Attacker.} During cruise, each malicious hop holds every report until its
+residual is $5$\,ms below $\theta$. This is the largest delay that is never
+flagged, applied to every report, so the two malicious residuals sum to
+$H(\theta-5\,\mathrm{ms})$: essentially the whole budget of
+Lemma~\ref{lem:residual}, where the fixed-margin attacker of
+\S\ref{sec:interface} realises $73\%$. No hop is flagged in any of the
+$\SatAttack$ attacked flights.
+
+\emph{Protocol.} For an attacked flight, let the interface ratio $r$ be the
+largest attributable estimate error over the cruise divided by the budget
+$H\theta$. The $\SatCalN$ \emph{calibration} flights cover three seeds,
+airspeeds of $5$, $10$ and $15$\,m/s and $\theta\in\{0.25,0.5,0.75,0.9\}$\,s,
+and the calibrated rate is their largest ratio,
+$\gamma_{\mathrm{cl}}=\max r$. If a further flight is exchangeable with these,
+its ratio exceeds the largest of $n$ with probability at most $1/(n+1)$, so
+the bound $r\le\gamma_{\mathrm{cl}}$ holds with probability at least
+$\SatCov\%$. The $\SatValN$ \emph{validation} flights choose nothing. They
+comprise four further seeds on the calibration grid, two airspeeds off it
+($7.5$ and $12.5$\,m/s), a different route (a $1.04$\,km zigzag with twice as
+many turns, some of them reversals), and two thresholds off the grid ($0.375$
+and $0.625$\,s). On each we test the two inequalities the certificate chains,
+estimate error at most $\gamma_{\mathrm{cl}}H\theta$ and route deviation at
+most $\gamma_{\mathrm{cl}}H\theta\,e^{LT_c}$. The grids, the statistic and the
+tests were fixed in the committed analysis script before the validation flights were
+flown.
 
 \begin{table}[t]
 \centering
-\caption{Closed-loop PX4 SITL flights under threshold-evading forwarding delay
-($H{=}2$; airspeeds $5$, $10$, $15$\,m/s; up to three seeds each). ``done'' counts
-completed circuits among flights that took off; ``est.''\ and ``route'' are the
-largest attributable estimate error and cross-track deviation (m), to be
-compared with $\delta(\theta)$ and the certified tube $\rho(\theta)$.}
-\label{tab:sitl}
+\caption{Calibrate-then-validate campaign under the saturating delay attacker
+(PX4 SITL, generation-time fusion, $H{=}2$). $n$ counts attacked flights;
+``done'' those that complete the route; ``est.''\ and ``route'' those whose
+attributable estimate error and route deviation stay within
+$\gamma_{\mathrm{cl}}H\theta$ and the certified tube; $r_{\max}$ is the largest
+interface ratio (m/s) and ``amp.''\ the largest ratio of route deviation to
+estimate error. Only the first row chose $\gamma_{\mathrm{cl}}$.}
+\label{tab:sat}
 \footnotesize
 \renewcommand{\arraystretch}{1.05}
-\input{figures/block_sitl_tab.tex}
+\input{figures/block_sat_tab.tex}
 \end{table}
 
-\emph{Generation-time fusion.} All \SitlTsDone{} attacked flights complete, and
-the route deviation stays inside the certified tube in every one. The attack
-itself adds at most \SitlAttackOnly\,m to the error of a benign flight flown
-with the same horizon: what costs accuracy is tolerating the age, not the
-adversary's use of it. The rate fitted over all thresholds and seeds is \SitlGammaTsFive, \SitlGammaTsTen{} and \SitlGammaTsFifteen\,m/s at
-$5$, $10$ and $15$\,m/s: no trend with airspeed, which settles the
-question the hover flights left open, and well below the kinematic rate. It is, however, up to \SitlGammaTsRatio{} times the hover
-supremum of $1.625$\,m/s, and the estimate error exceeds $\delta(\theta)$ in
-\SitlTsOverDelta{} of the \SitlTsDone{} flights. The transfer assumed by
-condition~\ref{c:interface} is therefore not conservative on this platform. The
-tube holds because the loop amplifies less than the certificate allows: the
-measured ratio of route deviation to estimate error is at most \SitlAmpRun,
-against $e^{LT_c}=3.26$. The largest deviation is \SitlProduct\,m per second
-of budget against a certified \CertProduct\,m, so the tube is sound here, but
-not for the reason the chain gives. Evaluated at the simulated rate, the window edge of
-Eq.~\eqref{eq:thetastar} falls to \SitlEdgeFive\,s at $5$\,m and
-\SitlEdgeTen\,s at $10$\,m (Fig.~\ref{fig:sensitivity}), and the default setting
-remains certified for corridors of \SitlMinMargin\,m or more. We state our
-conclusions so that they hold under both calibrations.
+%%RESULTS%%
 
-\emph{Arrival-time fusion.} Without generation times the bound fails. A stale
-report is fused as if current, and the fitted rate is about \SitlGammaArr\,m/s at every airspeed,
-above even the kinematic rate. The circuit is completed in \SitlArrDoneQ,
-\SitlArrDoneH{} and \SitlArrDoneO{} flights at $\theta=0.25$, $0.5$ and $1$\,s.
+\emph{Other estimators.} A first campaign of \SitlFlights{} flights, with the
+fixed-margin attacker and thresholds up to $1$\,s, compared two alternatives to
+generation-time fusion (Table~\ref{tab:sitl}, Appendix~\ref{app:supp}). Fusing
+on arrival breaks the bound: a stale report is fused as if current, the fitted
+rate is about \SitlGammaArr\,m/s at every airspeed, above even the kinematic
+rate, and the circuit is completed in \SitlArrDoneQ, \SitlArrDoneH{} and
+\SitlArrDoneO{} flights at $\theta=0.25$, $0.5$ and $1$\,s.
 Eq.~\eqref{eq:staleness} bounds the staleness of a report, not the response of
-a closed loop that fuses it at the wrong time, and it is not a safe fallback
-for such an estimator.
+a loop that fuses it at the wrong time, so it is not a safe fallback for such
+an estimator. A freshness check, which fuses at generation time but keeps the
+benign horizon, is unaffected at $\theta=0.25$\,s; at $\theta\ge0.5$\,s it
+rejects every report, the estimator loses aiding within seconds, and no flight
+completes (\SitlStrDoneH{} and \SitlStrDoneO). The check turns a tolerable
+delay into denial, as argued in \S\ref{sec:adversary}.
 
-\emph{Freshness check.} At $\theta=0.25$\,s the delayed reports are still
-within the tolerance of the check and the flights are unaffected. At
-$\theta\ge0.5$\,s every report is rejected, the estimator loses aiding within
-seconds, and no flight completes (\SitlStrDoneH{} and \SitlStrDoneO). The check
-turns a tolerable delay into denial, as argued in \S\ref{sec:adversary}.
-
-\emph{Limits.} These are simulated flights of one airframe model with an
-idealised aiding source. Arrival slips by at most \SitlSlipMax\,s
-(\SitlSlipPct\% of the cruise), inside the tolerance $\kappa=0.1$ but above
-$\Delta(\theta)$ in \SitlSlipOver{} flights: degraded estimation slows the
-vehicle, a mechanism the temporal argument of \S\ref{sec:mcr} does not model.
-At $\theta=1$\,s the age reaches the $2.04$\,s limit of PX4's delay buffer;
-with long horizons the estimator failed its pre-arm checks in \SitlNotStarted{}
-runs, which never took off and are not counted. The campaign yields
-\SitlPairings{} \code{measured\_same\_platform} pairings, all simulated.
-
+%%LIMITS%%
 
 \subsection{Dominance over Single-Layer Baselines}
 \label{sec:dominance}
@@ -1332,9 +1321,9 @@ guarantee, under which an evading attack leaves the UAV undefended and the
 floor is zero by definition. The certified floors of all three configurations
 are deterministic functions of $\theta$, so their comparison requires no
 statistical test. Only the composed guarantee certifies anything: a non-empty
-window $[0.178,\,\theta^{*}(m)]$\,s for every corridor wider than $1.9$\,m
-(Fig.~\ref{fig:sensitivity}), and nothing above $\theta=1$\,s, where the
-measured interface is no longer supported. The advantage arises because only the composition
+window $[0.178,\,\theta^{*}(m)]$\,s for every corridor wider than
+$\SatWindowMargin$\,m (Fig.~\ref{fig:sensitivity}), and nothing above
+$\theta=\SatCap$\,s, where the calibration ends. The advantage arises because only the composition
 uses the detector to bound the perturbation that the certificate must absorb.
 
 Both baselines are ablations of our own construction, so the comparison
@@ -1342,7 +1331,7 @@ attributes the improvement to the composition and does not show superiority
 over other assurance methods; Appendix~\ref{app:supp} relates the result to
 them and adds a per-run empirical comparison. The certified
 window is non-empty but bounded. Under the calibrated interface it is
-$[0.178,\,0.94]$\,s at a $10$\,m corridor, with $\theta=0.25$\,s well inside
+$[0.178,\,\SatEdgeTen]$\,s at a $10$\,m corridor, with $\theta=0.25$\,s inside
 it; under the kinematic mapping it is empty at $10$\,m and narrows to
 $[0.178,\,0.205]$\,s even at $20$\,m, which excludes $\theta=0.25$\,s. We claim
 the former, report the latter as the worst-case fallback, and do not claim
@@ -1360,7 +1349,7 @@ setting maps to a certified floor, and the operator can read from
 Fig.~\ref{fig:sensitivity} how tight the detector must be for a given corridor.
 The interface, rather than the theorem, determines the outcome: the tube follows
 in a few steps from a classical inequality, whereas the order-of-magnitude gap
-between the kinematic bound and the measured rate separates a vacuous certified
+between the kinematic bound and the calibrated rate separates a vacuous certified
 window from one that contains the operating point. In our setting, tightening
 cross-layer guarantees is therefore primarily a measurement problem, which is
 why the benchmark and the theorem appear in one paper. The chain is also, in
@@ -1370,16 +1359,18 @@ Lemma~\ref{lem:residual} and Eq.~\eqref{eq:gamma}; extending the interface
 catalogue to jamming intensity and to bus-level attacks is future work.
 
 \emph{Interface calibration.} The principal limitation is
-condition~\ref{c:interface}. The closed-loop campaign answers part of what the
-hover flights left open: on the delay class the rate does not grow with
-airspeed, and it stays far below $\gamma_{\mathrm{req}}$. It also shows that
-the hover supremum is not an upper bound for another platform, and that the
-tube survived through slack in the amplification factor. Two consequences
-follow. A deployment should calibrate $\gamma$ and the closed-loop
-amplification on its own estimator, under the delay class, and evaluate
-Eq.~\eqref{eq:thetastar} at those values; and our numbers rest on two
-calibrations that disagree by a factor of \SitlGammaTsRatio, only one of them
-from real flights.
+condition~\ref{c:interface}. The closed-loop campaign removes two of the doubts
+that the hover flights left: the rate is calibrated on the delay class, in
+cruise, and the calibrated bound is tested on flights that did not choose it.
+A third remains. Calibration and validation share one simulator, one airframe
+model and one estimator, so the validation speaks to seeds, airspeeds,
+thresholds and routes, not to platforms, and the real flights we have do not
+contain the attack. The hover rate, which a plausible physical argument
+suggested would be conservative, was too low by a factor of \SatGammaRatio. We
+read this as evidence that $\gamma$ does not transfer across platforms and
+attack classes: a deployment should repeat the calibrate-then-validate
+procedure on its own estimator and evaluate Eq.~\eqref{eq:thetastar} at its own
+values.
 
 \emph{Re-anchoring, denial and conservativeness.} A delay adversary satisfies
 Definition~\ref{def:reanchor} by construction, postponing corrections without
@@ -1420,11 +1411,12 @@ its flight can be represented together, and proved on its objects a conditional
 guarantee that chains a detector's operating point to the corridor it can
 certify. Among the configurations compared, only the composed guarantee
 certifies a non-empty detector window against an evading attacker: up to
-$0.94$\,s for a $10$\,m corridor, never above $1$\,s, and containing the
-default setting for every corridor of $5$\,m or more, under the real-flight
-calibration and under the less favourable simulated one. The binding constraint is the measurement of
-how attacks propagate into state error, and the result is as strong as its
-calibration (\S\ref{sec:scope}, \S\ref{sec:sitl}).
+$\SatEdgeTen$\,s for a $10$\,m corridor, never above $\SatCap$\,s, and
+containing the default setting for every corridor of $\SatMinMargin$\,m or
+more, at a rate calibrated in closed loop on the attack class and tested on
+held-out flights. The binding constraint is the measurement of how attacks
+propagate into state error, and the result is as strong as its calibration
+(\S\ref{sec:scope}, \S\ref{sec:sitl}).
 
 \ifanon\else
 
@@ -1560,13 +1552,13 @@ $H$ & number of attacker-controlled (malicious) hops on a route\\
 $\Delta(\theta)$ & residual budget: worst undetected cumulative delay, s\\
 $\delta u$ & perturbation of the navigation input caused by the attack\\
 $\delta(\theta)$ & bound on $\Norm{\delta u}$ for an attack evading $D_\theta$, metres\\
-$\gamma$ & delay-to-position rate: metres of error per second of degradation\\
+$\gamma$ & delay-to-position rate (m/s); $\gamma_{\mathrm{cl}}$ is its closed-loop calibrated value\\
 $v_{\max}$ & kinematic worst-case speed bound ($15$\,m/s)\\
 $L$, $\hat L$, $\hat L_{\mathrm{loc}}$ & (estimated / local) Lipschitz constant of $F$\\
 $\rho(\theta)$ & trajectory-tube radius $\delta(\theta)e^{LT_c}$, metres\\
 $\theta^{*}(m)$ & loosest $\theta$ whose tube fits margin $m$ (window edge)\\
 $f(\cdot)$ & certified MCR floor as a function of the perturbation budget\\
-$\tau_{\mathrm{lin}}$ & largest delay for which the linear interface model is used ($2$\,s)\\
+$\tau_{\mathrm{lin}}$ & largest residual budget the interface calibration covers ($\SatTauLin$\,s)\\
 $D$ & delayed-fusion horizon of the estimator: oldest report age it can fuse\\
 \bottomrule
 \end{tabularx}
@@ -1876,10 +1868,24 @@ certificate consumes flattens rather than growing.}
 
 \begin{table}[t]
 \centering
+\caption{First closed-loop campaign: three estimators under the fixed-margin
+delay attacker ($H{=}2$; airspeeds $5$, $10$, $15$\,m/s; up to three seeds
+each). ``done'' counts completed circuits among flights that took off;
+``est.''\ and ``route'' are the largest attributable estimate error and
+cross-track deviation (m); $\delta(\theta)$ and $\rho(\theta)$ are shown at the
+hover reference rate, which the generation-time rows exceed.}
+\label{tab:sitl}
+\footnotesize
+\renewcommand{\arraystretch}{1.05}
+\input{figures/block_sitl_tab.tex}
+\end{table}
+
+\begin{table}[t]
+\centering
 \caption{A representative cross-layer pairing, in which a detector-evading
 time-delay attack still induces measurable navigation staleness. Values are
-from the released artifact (harness simulation; $\gamma$ at its per-sample
-supremum; navigation-anchor MCR).}
+from the released artifact (harness simulation; $\gamma$ at the closed-loop
+calibrated rate; navigation-anchor MCR).}
 \label{tab:pairing}
 \scriptsize
 \renewcommand{\arraystretch}{1.05}
@@ -2000,6 +2006,38 @@ attack magnitude that survives it.
 
 \section{Per-Sample Calibration of $\gamma$}
 \label{app:gamma}
+\emph{Choice of estimator.} The two available estimators of $\gamma$ disagree
+qualitatively. Writing $e(t)$ for the position error and $t_0$ for the attack
+onset,
+\begin{equation}
+\label{eq:gammaest}
+\gamma_{\mathrm{cum}}(t)=\frac{e(t)}{t-t_0},
+\qquad
+\gamma_{\Delta}(t)=\frac{e(t)-e(t_0)}{t-t_0}.
+\end{equation}
+Onset is declared when the error crosses a detection threshold, so $e(t_0)$ is
+non-zero: it is $0.64$\,m for jamming at the receiver and $9.27$\,m for
+spoofing, where the injected fix has already been displaced a long way before
+the threshold fires. Dividing this offset by a small $t-t_0$ makes
+$\gamma_{\mathrm{cum}}$ diverge, reaching $8.6$\,m/s below one second of
+staleness, a value that reflects the detector rather than the attack. Because
+Lemma~\ref{lem:residual} bounds only the delay the attacker causes, the
+perturbation attributable to it is the error accrued since onset, and
+$\gamma_{\Delta}$ is the estimator the composition may use. Had we used
+$\gamma_{\mathrm{cum}}$, we would have obtained $\gamma\approx8.6$\,m/s at short
+staleness and reported a measurement artefact as the rate.
+
+\begin{table}[t]
+\centering
+\caption{Per-flight rates $\gamma$: the coarse calibration obtained from a
+single scalar per flight. The $2.6\times$ spread across attack types is visible
+here; the finer structure appears in Table~\ref{tab:gammacamp}.}
+\label{tab:gamma}
+\small
+\renewcommand{\arraystretch}{1.05}
+\input{figures/block_paperD_tab_gamma.tex}
+\end{table}
+
 Table~\ref{tab:gammacamp} gives the per-sample distribution of $\gamma_{\Delta}$
 over the $674$ post-onset samples of \S\ref{sec:gammastability}, binned by
 factor. A descriptive least-squares fit on standardised covariates explains
@@ -2039,43 +2077,21 @@ requires the second-order form
 \Norm{\delta u}\;\le\;\gamma\,\Delta(\theta)\;+\;\tfrac12\,b_{\mathrm{IMU}}\,\big(\Delta(\theta)-\tau_{\mathrm{lin}}\big)_{+}^{2},
 \end{equation}
 with $b_{\mathrm{IMU}}$ the residual accelerometer-bias magnitude and
-$(\cdot)_+$ the positive part. On the calibration flights the linear fit holds
-to within its residual over the full observed degradation interval, giving
-$\tau_{\mathrm{lin}}\approx2$\,s. The condition applies to the delay
+$(\cdot)_+$ the positive part. On the real hover flights the linear fit holds
+to within its residual for about $2$\,s of degradation. The closed-loop
+campaign of \S\ref{sec:sitl} calibrates residual budgets up to $\SatTauLin$\,s,
+the largest report age that the estimator's delay buffer accommodates, and we
+set $\tau_{\mathrm{lin}}$ to that value. The condition applies to the delay
 $\Delta(\theta)=H\min(\theta,s)$, not to $\theta$: $\Delta=0.50$\,s at the
-operating point lies well inside the linear domain, and $\Delta=1.89$\,s at the
-$10$\,m window edge ($\theta^{*}=0.94$\,s) just inside it. For $\theta>1$\,s,
-$\Delta(\theta)$ exceeds $\tau_{\mathrm{lin}}$. The linear model would put the
-$20$\,m edge at $1.89$\,s ($\Delta=3.78$\,s), but we have no measured
+operating point lies well inside the domain. For $\theta>\SatCap$\,s,
+$\Delta(\theta)$ exceeds $\tau_{\mathrm{lin}}$, and we have no measured
 $b_{\mathrm{IMU}}$ with which to evaluate Eq.~\eqref{eq:gamma_quad} there, so
-Eq.~\eqref{eq:thetastar} caps the edge at $\tau_{\mathrm{lin}}/H=1$\,s and we
-certify nothing above it. The closed-loop campaign of \S\ref{sec:sitl} probes
-the same range independently.
+Eq.~\eqref{eq:thetastar} caps the edge at $\tau_{\mathrm{lin}}/H=\SatCap$\,s and
+we certify nothing above it.
 
-\emph{Effect of cruise flight.} Because the calibration flights are hover and
-loiter, $\gamma$ might scale with airspeed. An error-budget argument, offered as
-reasoning rather than measurement, suggests otherwise. $\gamma$ is the rate at
-which the estimate degrades while a correction is withheld, not the speed of
-the UAV, and the filter dead-reckons on inertial measurements throughout;
-this is why the measured rate lies almost an order of magnitude below
-$v_{\max}$, which assumes no propagation at all. Of the terms in this
-divergence, only the cross-track error due to a heading error
-$\psi_{\mathrm{err}}$ scales with airspeed, growing at $v\,\psi_{\mathrm{err}}$;
-accelerometer bias and attitude error acting on specific force are set by
-sensor quality and are largest under the continuous lateral acceleration of a
-loiter turn. The per-sample data do show $\gamma$ rising with speed within the
-observed range (median $0.79$\,m/s above $1$\,m/s against at most $0.25$\,m/s
-below it), but the supremum used by the certificate already lies in that
-fastest bin. Taking it as the airspeed-independent floor, exceeding
-$\gamma_{\mathrm{req}}$ at $v=15$\,m/s would require
-$\psi_{\mathrm{err}}\gtrsim(6.14-1.625)/15\approx0.30$\,rad, a sustained heading
-error of about $17^\circ$. A PX4-class EKF keeps heading uncertainty within a
-few degrees while GNSS is healthy and raises a yaw-innovation fault well before
-that point, so cruise could invalidate the window only once the estimator had
-flagged itself as untrustworthy. The closed-loop campaign of
-\S\ref{sec:sitl} agrees on the point at issue: on the delay class the rate
-shows no trend between $5$ and $15$\,m/s.
+%%CRUISE%%
 
+% =====================================================================
 \section{Proof of Theorem~\ref{thm:main}}
 \label{app:proof}
 \begin{proof}[Proof of Theorem~\ref{thm:main}]
