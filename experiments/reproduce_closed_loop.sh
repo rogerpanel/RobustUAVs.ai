@@ -23,7 +23,9 @@ $SUDO apt-get install -y git build-essential cmake ninja-build python3-venv pyth
 export CMAKE_POLICY_VERSION_MINIMUM=3.5
 [ -x venv/bin/python ] || python3 -m venv venv
 PY="$W/venv/bin/python"
-"$W/venv/bin/pip" install -q pymavlink pyulog numpy pexpect "empy==3.3.4" future "setuptools<81" \
+"$PY" -m pip --version >/dev/null 2>&1 || "$PY" -m ensurepip --upgrade \
+    || { rm -rf venv; python3 -m venv venv; }
+"$PY" -m pip install -q pymavlink pyulog numpy pexpect "empy==3.3.4" future "setuptools<81" \
     kconfiglib jinja2 jsonschema pyyaml pyros-genmsg packaging toml
 export PATH="$W/venv/bin:$PATH"
 
