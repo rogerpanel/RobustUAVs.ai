@@ -94,6 +94,11 @@ def main() -> int:
         bh = ref_h.get((r["speed_m_s"], r["seed"], r["route"], r["horizon_ms"]))
         r["budget_s"] = H * r["theta_s"]
         r["evaded"] = int((r["max_hop_residual_s"] or 9) <= r["theta_s"])
+        if not r["attacker_delay_s"]:
+            # no report was delayed in cruise (the flight ended before the attack
+            # could act): nothing to attribute; listed in the headline
+            r["no_attack_in_cruise"] = 1
+            continue
         if b and "est_err_max_m" in r and "est_err_max_m" in b:
             r["attr_est_err_max_m"] = round(r["est_err_max_m"] - b["est_err_max_m"], 3)
             r["attr_est_err_p95_m"] = round(r["est_err_p95_m"] - b["est_err_p95_m"], 3)
@@ -195,7 +200,8 @@ def main() -> int:
             "within_tube_frozen": sum(r["within_tube_frozen"] for r in att),
             "raw_within_tube_frozen": sum(r["raw_within_tube_frozen"] for r in att),
             "ratio_budget_max_m_s": max(r["ratio_budget_m_s"] for r in att)},
-        "attack_flights": len(att), "calibration_flights": n, "validation_flights": len(val),
+        "attack_flights": len(att),
+        "attack_without_cruise_delay": sorted(r["tag"] for r in rows if r.get("no_attack_in_cruise")), "calibration_flights": n, "validation_flights": len(val),
         "gamma_cl_m_s": gamma_cl, "gamma_cl_realised_m_s": gamma_cl_realised,
         "gamma_cl_by_speed": by_speed, "gamma_hover_m_s": GAMMA_HOVER,
         "conformal_coverage_floor": round(n / (n + 1), 4),

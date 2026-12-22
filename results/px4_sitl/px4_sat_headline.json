@@ -14,6 +14,7 @@
  "benign_ev_fused_fraction_min": 1.0,
  "transfer": null,
  "attack_flights": 133,
+ "attack_without_cruise_delay": [],
  "calibration_flights": 36,
  "validation_flights": 97,
  "gamma_cl_m_s": 3.3861,

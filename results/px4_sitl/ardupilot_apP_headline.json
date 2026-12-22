@@ -15,6 +15,7 @@
   "ratio_budget_max_m_s": 0.7267
  },
  "attack_flights": 136,
+ "attack_without_cruise_delay": [],
  "calibration_flights": 36,
  "validation_flights": 100,
  "gamma_cl_m_s": 0.7267,

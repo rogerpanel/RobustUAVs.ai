@@ -77,11 +77,21 @@ for pass in 1 2; do
   "$PY" experiments/ardupilot_sitl/run_campaign_ap.py --build "$W/ap_stock" --arm stock --out "$W/runs/apS" --jobs "$JOBS" --set sat-validation --seeds 40,41,42,43
 done
 
+# ---- repeat rule: a PX4 flight that armed but never left the ground is set aside and re-flown
+for round in 1 2 3; do
+  for d in sat satB satW; do "$PY" experiments/px4_sitl/set_aside_launch_failures.py "$W/runs/$d"; done
+  for set in sat-calibration sat-validation; do
+    "$PY" experiments/px4_sitl/run_campaign.py --px4 "$PX4" --out "$W/runs/sat"  --airframe a --jobs "$JOBS" --set "$set"
+    "$PY" experiments/px4_sitl/run_campaign.py --px4 "$PX4" --out "$W/runs/satB" --airframe b --jobs "$JOBS" --set "$set"
+  done
+  "$PY" experiments/px4_sitl/run_campaign.py --px4 "$PX4" --out "$W/runs/satW" --wind --jobs "$JOBS" --set sat-calibration
+  "$PY" experiments/px4_sitl/run_campaign.py --px4 "$PX4" --out "$W/runs/satW" --wind --jobs "$JOBS" --set sat-validation --seeds 40,41,42,43
+done
+
 # ---- analysis (sat first: the others read its frozen rate) ----------
 for s in sat satW satB apP apS; do
   "$PY" experiments/px4_sitl/analyse_sat.py --raw "$W/runs/$s" --suffix "$s"
 done
 "$PY" experiments/make_paper_figures.py
 echo "done: results/px4_sitl/*_headline.json, results/paper_figures/"
-echo "PX4 flights with status 'flight did not finish' and no waypoint reached stalled before take-off:"
-echo "move their files out of the run directory and run this script again (experiments/px4_sitl/README.md)."
+echo "runs set aside under the repeat rule: $W/runs/*_launch_failures/launch_failures.csv"
