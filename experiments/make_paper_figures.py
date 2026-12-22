@@ -868,6 +868,61 @@ def block_paperA_fig_budget():
           "scenario 1)", "".join(body))
 
 
+
+def block_transfer():
+    """Macros and table for the transfer campaigns: a second airframe on PX4 and
+    a second autopilot (ArduCopter, stock and patched). The rate frozen from the
+    main campaign is applied unchanged to every attacked flight."""
+    import csv
+    import json
+    d = RESULTS / "px4_sitl"
+    files = {"B": d / "px4_satB_headline.json", "P": d / "ardupilot_apP_headline.json",
+             "S": d / "ardupilot_apS_headline.json"}
+    if not SAT or not all(f.exists() for f in files.values()):
+        return
+    H = {k: json.load(open(f)) for k, f in files.items()}
+    mac = {}
+    rows = [("PX4, airframe A (source)", SAT["all_attack"]["flights"], SAT["all_attack"]["completed"],
+             SAT["all_attack"]["est_within_delta_cl"], SAT["all_attack"]["within_tube_cl"], SAT["gamma_cl_m_s"])]
+    names = {"B": "PX4, airframe B ($2.5$\\,kg)", "P": "ArduCopter, patched", "S": "ArduCopter, stock"}
+    for k, h in H.items():
+        a, t = h["all_attack"], h["transfer"]
+        mac[f"Tr{k}Runs"] = h["runs"]
+        mac[f"Tr{k}Attack"] = a["flights"]
+        mac[f"Tr{k}Done"] = a["completed"]
+        mac[f"Tr{k}Lost"] = a["flights"] - a["completed"]
+        mac[f"Tr{k}Est"] = t["est_within_delta_frozen"]
+        mac[f"Tr{k}Tube"] = t["within_tube_frozen"]
+        mac[f"Tr{k}Gamma"] = f"{h['gamma_cl_m_s']:.2f}"
+        mac[f"Tr{k}ValN"] = h["validation"]["flights"]
+        mac[f"Tr{k}ValEst"] = h["validation"]["est_within_delta_cl"]
+        mac[f"Tr{k}ValTube"] = h["validation"]["within_tube_cl"]
+        mac[f"Tr{k}ValRatio"] = f"{h['validation']['ratio_budget_max_m_s']:.2f}"
+        mac[f"Tr{k}Amp"] = f"{a['amplification_max']:.1f}"
+        mac[f"Tr{k}TubeUse"] = f"{100 * a['tube_use_max']:.0f}"
+        mac[f"Tr{k}HoverMiss"] = a["flights"] - a["est_within_delta_hover"]
+        rows.append((names[k], a["flights"], a["completed"], t["est_within_delta_frozen"],
+                     t["within_tube_frozen"], h["gamma_cl_m_s"]))
+    st = [r for r in csv.DictReader(open(d / "ardupilot_apS_runs.csv")) if r["kind"] == "attack"]
+    lo = [r for r in st if float(r["theta_s"]) <= 0.25]
+    mac["TrSLowN"] = len(lo)
+    mac["TrSLowDone"] = sum(int(r["completed"]) for r in lo)
+    mac["TrSHighN"] = len(st) - len(lo)
+    mac["TrSHighDone"] = sum(int(r["completed"]) for r in st) - mac["TrSLowDone"]
+    mac["TrSBenign"] = H["S"]["benign_flights"]
+    mac["TrBRepeated"] = sum(1 for _ in open(d / "px4_satB_excluded_runs.csv")) - 1
+    mac["TrFlights"] = sum(h["runs"] for h in H.values())
+    body = ["\\begin{tabularx}{\\columnwidth}{@{}Xrrrrr@{}}\n\\toprule\n"
+            "\\textbf{Stack} & $n$ & done & est. & route & $r_{\\max}$\\\\\n\\midrule\n"]
+    for nm, n, dn, e, tb, g in rows:
+        body.append(f"{nm} & ${n}$ & ${dn}$ & ${e}$ & ${tb}$ & ${g:.2f}$\\\\\n")
+    body.append("\\bottomrule\n")
+    body.append("\\end{tabularx}\n")
+    prov = "simulation (PX4 v1.15.4 and ArduCopter 4.5.7 SITL, results/px4_sitl/*_headline.json)"
+    write("block_transfer_tab.tex", prov, "".join(body))
+    write("transfer_numbers.tex", prov,
+          "".join(f"\\newcommand{{\\{k}}}{{{x}}}\n" for k, x in mac.items()))
+
 def main() -> int:
     fig_opcurve()
     fig_mcr_anchor()
@@ -888,6 +943,7 @@ def main() -> int:
     block_paperA_fig_budget()
     block_sitl()
     block_sat()
+    block_transfer()
     ledger()
     return 0
 
