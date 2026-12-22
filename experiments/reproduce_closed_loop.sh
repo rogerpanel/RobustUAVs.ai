@@ -3,7 +3,9 @@
 #
 #   bash experiments/reproduce_closed_loop.sh [WORKDIR]      (default: /opt/w2f)
 #
-# Needs: Ubuntu 22.04/24.04, 4+ cores, about 60 GB of disk, 8-10 hours.
+# Needs: 4+ cores, about 60 GB of disk, 8-10 hours. Developed on Ubuntu 24.04
+# (gcc 13, CMake 3.28). On a newer host, run it inside an ubuntu:24.04
+# container (see experiments/px4_sitl/README.md) to get the same toolchain.
 # The individual steps were run for the paper; this wrapper as a whole was
 # not run end to end. Never raise JOBS above (cores - 1): an overloaded host
 # drops aiding reports and the batch has to be discarded.
@@ -12,9 +14,14 @@ REPO="$(cd "$(dirname "$0")/.." && pwd)"
 W="${1:-/opt/w2f}"; JOBS="${JOBS:-3}"
 mkdir -p "$W"; cd "$W"
 
-sudo apt-get update
-sudo apt-get install -y git build-essential cmake ninja-build python3-venv python3-dev rsync
-python3 -m venv venv
+SUDO=""; [ "$(id -u)" -eq 0 ] || SUDO="sudo"
+export DEBIAN_FRONTEND=noninteractive
+$SUDO apt-get update
+$SUDO apt-get install -y git build-essential cmake ninja-build python3-venv python3-dev rsync \
+    ca-certificates curl wget zip unzip bc file pkg-config
+# CMake 4 refuses projects that declare a minimum below 3.5 (some PX4 v1.15.4 sub-projects do)
+export CMAKE_POLICY_VERSION_MINIMUM=3.5
+[ -x venv/bin/python ] || python3 -m venv venv
 PY="$W/venv/bin/python"
 "$W/venv/bin/pip" install -q pymavlink pyulog numpy pexpect "empy==3.3.4" future "setuptools<81" \
     kconfiglib jinja2 jsonschema pyyaml pyros-genmsg packaging toml
@@ -23,22 +30,28 @@ export PATH="$W/venv/bin:$PATH"
 # ---- PX4 v1.15.4 with the two-line aiding patch and the simulator wind patch
 # (with the wind parameters at zero the simulator is unchanged)
 if [ ! -x PX4-Autopilot/build/px4_sitl_default/bin/px4 ]; then
-  git clone --depth 1 -b v1.15.4 --recurse-submodules --shallow-submodules \
+  [ -d PX4-Autopilot/.git ] || git clone --depth 1 -b v1.15.4 --recurse-submodules --shallow-submodules \
       https://github.com/PX4/PX4-Autopilot
-  (cd PX4-Autopilot && git apply "$REPO/patches/px4_v1.15.4_sitl_aiding.patch" \
-      && git apply "$REPO/patches/px4_v1.15.4_sih_wind.patch" && make px4_sitl_default)
+  (cd PX4-Autopilot
+   for p in px4_v1.15.4_sitl_aiding px4_v1.15.4_sih_wind; do
+     git apply --reverse --check "$REPO/patches/$p.patch" 2>/dev/null || git apply "$REPO/patches/$p.patch"
+   done
+   # build-only: newer compilers than the release was written for add warnings
+   sed -i '/^[[:space:]]*-Werror$/d' cmake/px4_add_common_flags.cmake
+   rm -rf build/px4_sitl_default
+   make px4_sitl_default)
 fi
 PX4="$W/PX4-Autopilot/build/px4_sitl_default"
 
 # ---- ArduCopter 4.5.7, stock and patched --------------------------------
 if [ ! -x ap_stock/build/sitl/bin/arducopter ]; then
-  git clone --depth 1 -b Copter-4.5.7 https://github.com/ArduPilot/ardupilot ap_stock
+  [ -d ap_stock/.git ] || git clone --depth 1 -b Copter-4.5.7 https://github.com/ArduPilot/ardupilot ap_stock
   (cd ap_stock && git submodule update --init --depth 1 modules/waf modules/mavlink \
       modules/DroneCAN/DSDL modules/DroneCAN/pydronecan modules/DroneCAN/dronecan_dsdlc \
       modules/DroneCAN/libcanard && ./waf configure --board sitl && ./waf copter)
 fi
 if [ ! -x ap_patched/build/sitl/bin/arducopter ]; then
-  cp -a ap_stock ap_patched
+  rm -rf ap_patched && cp -a ap_stock ap_patched
   (cd ap_patched && git apply "$REPO/patches/ardupilot_copter-4.5.7_generation_time_fusion.patch" \
       && ./waf configure --board sitl && ./waf copter)
 fi

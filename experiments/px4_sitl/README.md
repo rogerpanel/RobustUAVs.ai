@@ -185,3 +185,12 @@ the calibration never saw.
     python run_campaign.py --px4 <build> --out runs/satW --wind --jobs 3 --set sat-calibration
     python run_campaign.py --px4 <build> --out runs/satW --wind --jobs 3 --set sat-validation --seeds 40,41,42,43
     python analyse_sat.py --raw runs/satW --suffix satW
+
+## Re-flying everything on another machine
+
+`experiments/reproduce_closed_loop.sh` builds PX4 and both ArduCopter binaries,
+flies all campaigns and runs the analysis. The toolchain it was developed with
+is Ubuntu 24.04's; on a newer host use a container:
+
+    docker run --rm -it -v "$PWD":/repo -v /opt/w2f:/opt/w2f -w /repo ubuntu:24.04 \
+        bash -c 'JOBS=3 bash experiments/reproduce_closed_loop.sh /opt/w2f 2>&1 | tee /opt/w2f/reproduce.log'
