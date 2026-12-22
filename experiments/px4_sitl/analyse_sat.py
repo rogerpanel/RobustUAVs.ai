@@ -69,6 +69,8 @@ def main() -> int:
                          "second airframe, which is also tested against the rate frozen from 'sat'")
     a = ap.parse_args()
     SUF = a.suffix
+    PRE = "ardupilot" if SUF.startswith("ap") else "px4"
+    PLAT = {"apS": "ArduCopter 4.5.7 SITL (stock)", "apP": "ArduCopter 4.5.7 SITL (generation-time fusion patch)"}.get(SUF, "PX4 v1.15.4 SITL (SIH)")
     if a.raw:
         ac.reduce_raw(Path(a.raw))
     tags = sorted(p.stem for p in SERIES.glob(f"*_{SUF}.json"))
@@ -134,7 +136,7 @@ def main() -> int:
 
     fields = sorted({k for r in rows for k in r}, key=lambda k: (k not in (
         "tag", "group", "kind", "theta_s", "speed_m_s", "seed", "route", "horizon_ms", "status"), k))
-    with open(OUT / f"px4_{SUF}_runs.csv", "w", newline="") as fh:
+    with open(OUT / f"{PRE}_{SUF}_runs.csv", "w", newline="") as fh:
         wr = csv.DictWriter(fh, fieldnames=fields); wr.writeheader(); wr.writerows(rows)
 
     def block(rs):
@@ -165,7 +167,7 @@ def main() -> int:
             b = block([r for r in att if r["group"] == g and r["theta_s"] == th])
             if b:
                 summ.append({"group": g, "theta_s": th, **b})
-    with open(OUT / f"px4_{SUF}_summary.csv", "w", newline="") as fh:
+    with open(OUT / f"{PRE}_{SUF}_summary.csv", "w", newline="") as fh:
         wr = csv.DictWriter(fh, fieldnames=list(summ[0])); wr.writeheader(); wr.writerows(summ)
 
     n = len(cal)
@@ -210,7 +212,7 @@ def main() -> int:
         "margin_at_cap_cl_m": round(gamma_cl * AMP * tau_lin, 2),
         "gamma_req_10m_m_s": round(10 / (AMP * H * 0.25), 2),
     }
-    json.dump(head, open(OUT / f"px4_{SUF}_headline.json", "w"), indent=1)
+    json.dump(head, open(OUT / f"{PRE}_{SUF}_headline.json", "w"), indent=1)
 
     wins, pairs = [], []
     for r in att:
@@ -237,7 +239,7 @@ def main() -> int:
             "residual_budget": {"undetected_delay_per_hop_s": r["max_hop_residual_s"],
                                 "n_malicious_hops": H, "cumulative_delay_s": r["attacker_delay_s"]},
             "delta": {"kind": "pos_error_m", "value": r["attr_est_err_max_m"],
-                      "mapping": f"measured: PX4 v1.15.4 SITL (SIH), saturating attacker, "
+                      "mapping": f"measured: {PLAT}, saturating attacker, "
                                  f"{r['group']}, route {r['route']}, cruise {r['speed_m_s']:g} m/s; "
                                  f"attributable EKF position error"},
             "certificate": {"name": "lipschitz_gronwall_state_space", "certified_mcr": None,
@@ -245,7 +247,7 @@ def main() -> int:
                                        "measured_route_dev_attr_m": r["attr_route_dev_max_m"],
                                        "within_tube": r["within_tube_cl"]}},
             "empirical": {"mcr": float(r["completed"]), "n_flights": 1}})
-    for name, xs in ((f"px4_{SUF}_windows.jsonl", wins), (f"px4_{SUF}_pairings.jsonl", pairs)):
+    for name, xs in ((f"{PRE}_{SUF}_windows.jsonl", wins), (f"{PRE}_{SUF}_pairings.jsonl", pairs)):
         with open(OUT / name, "w") as fh:
             for x in xs:
                 fh.write(json.dumps(x) + "\n")
