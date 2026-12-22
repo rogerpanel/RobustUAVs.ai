@@ -36,6 +36,11 @@ if [ ! -x PX4-Autopilot/build/px4_sitl_default/bin/px4 ]; then
    for p in px4_v1.15.4_sitl_aiding px4_v1.15.4_sih_wind; do
      git apply --reverse --check "$REPO/patches/$p.patch" 2>/dev/null || git apply "$REPO/patches/$p.patch"
    done
+   # a shallow clone has no NuttX tags, which the version header needs (the
+   # NuttX sources are not built for SITL; this only fills a version string)
+   if [ -e platforms/nuttx/NuttX/nuttx/.git ]; then
+     git -C platforms/nuttx/NuttX/nuttx tag | grep -q 'nuttx-[0-9]' || git -C platforms/nuttx/NuttX/nuttx tag nuttx-10.3.0
+   fi
    # build-only: newer compilers than the release was written for add warnings
    sed -i '/^[[:space:]]*-Werror$/d' cmake/px4_add_common_flags.cmake
    rm -rf build/px4_sitl_default
