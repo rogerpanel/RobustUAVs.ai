@@ -1,0 +1,79 @@
+{
+"tag": "timestamp_th0.9_v5_s46_h2550_rzig_apP",
+"autopilot": "ArduCopter-4.5.7",
+"arm": "patched",
+"theta_s": 0.9,
+"speed_m_s": 5.0,
+"seed": 46,
+"horizon_ms": 2550.0,
+"H": 2,
+"fix_sigma_m": 0.3,
+"report_period_s": 0.2,
+"route": "zig",
+"attacker": "saturating",
+"circuit_ne_m": [
+[
+0.0,
+0.0
+],
+[
+120.0,
+60.0
+],
+[
+240.0,
+0.0
+],
+[
+360.0,
+60.0
+],
+[
+360.0,
+180.0
+],
+[
+240.0,
+120.0
+],
+[
+120.0,
+180.0
+],
+[
+0.0,
+120.0
+],
+[
+0.0,
+0.0
+]
+],
+"cruise_alt_m": 30.0,
+"status": "ok",
+"wp_reached_s": {
+"0": 43.627,
+"1": 74.087,
+"2": 100.677,
+"3": 127.167,
+"4": 150.627,
+"5": 177.147,
+"6": 203.737,
+"7": 230.237,
+"8": 256.297
+},
+"first_cruise_seq": 1,
+"last_cruise_seq": 8,
+"home_latlon": [
+30.0,
+90.0
+],
+"wall_s": 73.4,
+"cruise_reports": 1063,
+"attacker_delay_mean_s": 1.5605,
+"report_delay_mean_s": 1.905,
+"report_delay_max_s": 1.968,
+"max_hop_residual_s": 0.895,
+"ev_pos_fused_fraction": 1.0,
+"px4_messages": []
+}

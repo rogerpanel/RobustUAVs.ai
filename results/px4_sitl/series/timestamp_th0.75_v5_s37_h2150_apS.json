@@ -1,0 +1,60 @@
+{
+"tag": "timestamp_th0.75_v5_s37_h2150_apS",
+"autopilot": "ArduCopter-4.5.7",
+"arm": "stock",
+"theta_s": 0.75,
+"speed_m_s": 5.0,
+"seed": 37,
+"horizon_ms": 2150.0,
+"H": 2,
+"fix_sigma_m": 0.3,
+"report_period_s": 0.2,
+"route": "rect",
+"attacker": "saturating",
+"circuit_ne_m": [
+[
+0.0,
+0.0
+],
+[
+300.0,
+0.0
+],
+[
+300.0,
+200.0
+],
+[
+0.0,
+200.0
+],
+[
+0.0,
+0.0
+]
+],
+"cruise_alt_m": 30.0,
+"status": "aborted: disarmed before the last cruise waypoint",
+"wp_reached_s": {
+"0": 43.2
+},
+"first_cruise_seq": 1,
+"last_cruise_seq": 4,
+"home_latlon": [
+30.0,
+90.0
+],
+"wall_s": 24.0,
+"cruise_reports": 257,
+"attacker_delay_mean_s": 1.2611,
+"report_delay_mean_s": 1.6045,
+"report_delay_max_s": 1.668,
+"max_hop_residual_s": 0.745,
+"ev_pos_fused_fraction": 0.9943,
+"px4_messages": [
+"EKF variance",
+"EKF Failsafe: changed to LAND Mode",
+"EKF Failsafe Cleared",
+"EKF variance"
+]
+}
