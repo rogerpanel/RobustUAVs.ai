@@ -212,6 +212,29 @@ def main() -> int:
         "margin_at_cap_cl_m": round(gamma_cl * AMP * tau_lin, 2),
         "gamma_req_10m_m_s": round(10 / (AMP * H * 0.25), 2),
     }
+    # Closed-loop amplification (route deviation per unit of estimate error). A
+    # per-flight ratio is unstable when the error is small, because the paired
+    # benign flight itself varies by metres; the slope over all flights and
+    # the absolute excess over the certified factor are reported beside it.
+    ee = [max(r["attr_est_err_max_m"], 0.0) for r in att]
+    dd = [r["attr_route_dev_max_m"] for r in att]
+    amps = [r["amplification"] for r in att if "amplification" in r]
+    spread = defaultdict(list)
+    for r in rows:
+        if r["kind"] == "benign" and "route_dev_max_m" in r and r["started"]:
+            spread[(r["speed_m_s"], r["seed"], r["route"])].append(r["route_dev_max_m"])
+    sp = sorted(max(v) - min(v) for v in spread.values() if len(v) > 1)
+    head["amplification"] = {
+        "certified_factor": round(AMP, 3),
+        "slope_through_origin": round(sum(e * d for e, d in zip(ee, dd)) / max(sum(e * e for e in ee), 1e-9), 3),
+        "per_flight_ratios": len(amps),
+        "per_flight_above_certified": sum(a_ > AMP for a_ in amps),
+        "est_err_max_among_those_m": max([r["attr_est_err_max_m"] for r in att
+                                          if r.get("amplification", 0) > AMP], default=None),
+        "excess_over_certified_max_m": round(max(d - AMP * e for e, d in zip(ee, dd)), 3),
+        "benign_route_dev_spread_median_m": round(st.median(sp), 3) if sp else None,
+        "benign_route_dev_spread_max_m": round(sp[-1], 3) if sp else None,
+    }
     json.dump(head, open(OUT / f"{PRE}_{SUF}_headline.json", "w"), indent=1)
 
     wins, pairs = [], []
