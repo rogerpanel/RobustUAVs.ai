@@ -90,8 +90,9 @@ most $\SatGamma$\,m/s over $\SatCalN$ flights, against a kinematic worst case
 of $15$\,m/s. Because this rate is measured rather than proved, the guarantee
 is conditional, and we test it on $\SatValN$ flights that played no part in
 the calibration, with unseen seeds, airspeeds, thresholds and a different
-route: the error bound and the certified tube hold in all of them. Applied unchanged, the rate also holds in all $\TrBAttack$ attacked flights
-on a heavier airframe and in all $\TrPAttack$ on a second autopilot,
+route: the error bound and the certified tube hold in all of them. Applied unchanged, the rate also holds in all $\TrWAttack$ attacked flights
+in wind and gusts, all $\TrBAttack$ on a heavier airframe and all
+$\TrPAttack$ on a second autopilot,
 ArduPilot, once it fuses each report at its generation time; unmodified, that
 autopilot aborts $\TrSLost$ of $\TrSAttack$ attacked missions. A rate taken
 from real jamming and spoofing flights in hover would have been
@@ -217,7 +218,7 @@ authenticated generation time, with a fusion horizon that covers the tolerated
 age (\S\ref{sec:sitl}), and the hidden delay stays within the range
 $\Delta(\theta)\le\tau_{\mathrm{lin}}$ that the calibration covers. This is the
 weakest condition. The rate is calibrated in simulation on one airframe model.
-Unchanged, it held on a second airframe and on a second autopilot that meets
+Unchanged, it held in wind, on a second airframe and on a second autopilot that meets
 the fusion requirement, but a rate taken from real hover flights under other
 attacks did not transfer (\S\ref{sec:sitl}); a deployment must repeat the
 calibration on its own estimator.
@@ -1297,8 +1298,7 @@ estimate error. Only the first row chose $\gamma_{\mathrm{cl}}$.}
 \emph{Results.} All $\SatCalN$ calibration flights complete the circuit, and
 their largest ratio gives $\gamma_{\mathrm{cl}}=\SatGamma$\,m/s. The maximum
 per airspeed is $\SatGammaFive$, $\SatGammaTen$ and $\SatGammaFifteen$\,m/s at
-$5$, $10$ and $15$\,m/s, so the rate does not grow with airspeed as the
-kinematic bound would suggest. It is $\SatGammaRatio$ times the hover-fitted
+$5$, $10$ and $15$\,m/s, so the rate does not grow with airspeed. It is $\SatGammaRatio$ times the hover-fitted
 rate, and the hover rate is refuted as a closed-loop bound: the attributable
 estimate error exceeds $\gamma_{\mathrm{hov}}H\theta$ in $\SatAllHoverEstMiss$ of
 the $\SatAttack$ attacked flights. On the held-out flights
@@ -1319,14 +1319,22 @@ above it. And most of the error is the cost of tolerating the age, not of the
 delay itself: against a benign flight at the \emph{same} horizon the error is
 at most $\SatAttackOnly$\,m, against $\SatEstMax$\,m attributable.
 
-\emph{Transfer.} Two further campaigns, fixed before flying, apply
+\emph{Transfer.} Three further campaigns, fixed before flying, apply
 $\gamma_{\mathrm{cl}}$ unchanged (Table~\ref{tab:transfer},
-Appendix~\ref{app:supp}). On a second airframe ($2.5$\,kg, thrust-to-weight
+Appendix~\ref{app:supp}). On the source stack in a $6$\,m/s wind with
+$2$\,m/s gusts, which the calibration never saw, both inequalities hold in all
+$\TrWAttack$ attacked flights, the ratio reaching $\TrWFrozenRatio$\,m/s;
+recalibrated in wind ($\TrWGamma$\,m/s), one of $\TrWValN$ held-out flights
+exceeds the estimate bound, as the coverage statement allows. On a second airframe ($2.5$\,kg, thrust-to-weight
 $1.63$ against $2.04$, twice the drag) both inequalities hold in all
 $\TrBAttack$ attacked flights; its own calibration gives $\TrBGamma$\,m/s and
-holds on its $\TrBValN$ held-out flights. In one of them the route deviation
-is $\TrBAmp$ times a small estimate error, above $e^{LT_c}$: the tube holds
-(at most $\TrBTubeUse\%$ used), the amplification step alone does not. The
+holds on its $\TrBValN$ held-out flights. In $\TrBAmpAbove$ of its flights the route deviation exceeds
+$e^{LT_c}$ times the estimate error; all have an error below $0.5$\,m, where
+the ratio is dominated by the spread between benign flights of one seed
+(median $\TrBDevSpread$\,m). Fitted over all flights, the deviation is
+$\TrASlope$ to $\TrWSlope$ times the error on PX4 and negligible on
+ArduCopter, and it never exceeds $e^{LT_c}$ times the error by more than
+$\TrBAmpExcess$\,m. The
 second autopilot is ArduCopter~4.5.7, with another estimator (EKF3),
 controller and vehicle model. Its stock code does not meet
 condition~\ref{c:interface}: it re-estimates the sender's clock offset from
@@ -1335,13 +1343,9 @@ all $\TrSLowN$ flights at $\theta=0.25$\,s and none of the $\TrSHighN$ above
 it, where its variance failsafe lands the vehicle, and the estimate bound holds
 in $\TrSEst$ of $\TrSAttack$. With a three-change patch that fuses at
 generation time, all $\TrPAttack$ attacked flights complete inside both
-bounds, with a largest ratio of $\TrPGamma$\,m/s.
-
-\emph{Other estimators.} On PX4, a first campaign of \SitlFlights{} flights
-(Table~\ref{tab:sitl}, Appendix~\ref{app:supp}) shows the same: fusing on
-arrival gives a rate of about \SitlGammaArr\,m/s, above the kinematic one, and
-a freshness check at the benign horizon rejects every report at
-$\theta\ge0.5$\,s, so no flight completes.
+bounds, with a largest ratio of $\TrPGamma$\,m/s. A first PX4 campaign
+(Table~\ref{tab:sitl}, Appendix~\ref{app:supp}) agrees: fusing on arrival or
+rejecting late reports loses the route.
 
 \emph{Limits.} Every flight is simulated, on two airframes and two
 autopilots, so the result is that the bound transfers across these stacks,
@@ -1352,12 +1356,10 @@ scheduled flights, $\SatNotStarted$ ($3$ attacked, all held-out, and $2$
 benign) never armed after repeated attempts and are not analysed, and four that
 armed but did not leave the ground (one benign) were flown again; a flight was
 repeated only for a failure before take-off, never for what happened in the
-air. The second airframe needed $\TrBRepeated$ such repeats. A batch flown
-with more simulator instances than processor cores was discarded in full; the
-artifact lists all of these. Completion time moves by up to $\SatSlipMax$\,s against the benign pair, in
-either direction and less than benign flights of one seed differ among
-themselves ($12$\,s), so the campaign cannot test the temporal conjunct, which
-bounds delivery lateness and not closed-loop arrival.
+air. The second airframe needed $\TrBRepeated$ such repeats, and
+$\TrWNotStarted$ windy flights (one attacked) never armed. The artifact lists these and one batch discarded for host overload. Completion time moves by up to $\SatSlipMax$\,s either way, less than benign
+flights of one seed differ ($12$\,s), so the campaign cannot test the temporal
+conjunct.
 
 \subsection{Dominance over Single-Layer Baselines}
 \label{sec:dominance}
@@ -1415,10 +1417,9 @@ the runtime-assurance direction of \S\ref{sec:related}.
 
 \emph{Evidence classes and the amplification constant.} The same-platform
 pairings we release come from simulation (Appendix~\ref{sec:provenance_dist}); the
-public data still contain none from real hardware. The amplification constant has a
-similar status: it is measured on the reference model of
-Eq.~\eqref{eq:refmodel}, not on the airframe, which is why the closed-loop
-measurement of \S\ref{sec:sitl} is reported beside it.
+public data still contain none from real hardware. The amplification constant comes from the reference model of
+Eq.~\eqref{eq:refmodel}, not the airframe; in closed loop the fitted factor
+is about $\TrASlope$ (\S\ref{sec:sitl}).
 
 \emph{Navigation anchor, detector scope and validity.} Completion outcomes come
 from a physics-informed analytical Monte Carlo backend calibrated against
@@ -1436,11 +1437,11 @@ rather than of any one simulator.
 We built a benchmark in which attacks on a UAV's network and degradation of
 its flight can be represented together, and proved on its objects a conditional
 guarantee that chains a detector's operating point to the corridor it can
-certify. Among the configurations compared, only the composed guarantee
+certify. Only the composed guarantee
 certifies a non-empty detector window against an evading attacker: up to
 $\SatEdgeTen$\,s for a $10$\,m corridor, containing the default setting for every corridor of $\SatMinMargin$\,m or
-more, at a rate calibrated in closed loop on the attack class and tested on
-held-out flights, a second airframe and a second autopilot.
+more, at a rate calibrated in closed loop and tested on
+held-out flights, in wind, and on a second airframe and autopilot.
 
 \ifanon\else
 
@@ -1896,6 +1897,15 @@ delay produces missed windows that are flagged at any $\theta$, so the curve the
 certificate consumes flattens rather than growing.}
 \label{fig:budget}
 \end{figure}
+
+\emph{Other estimators.} The first campaign, \SitlFlights{} PX4 flights
+with the fixed-margin attacker (Table~\ref{tab:sitl}), compared two
+alternatives to generation-time fusion. Fusing on arrival gives a rate of
+about \SitlGammaArr\,m/s at every airspeed, above the kinematic one, so
+Eq.~\eqref{eq:staleness} is no fallback for such an estimator. A freshness
+check at the benign horizon rejects every report at $\theta\ge0.5$\,s and no
+flight completes: it turns a tolerable delay into denial
+(\S\ref{sec:adversary}).
 
 \begin{table}[t]
 \centering

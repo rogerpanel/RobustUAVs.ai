@@ -1,0 +1,3 @@
+tag,status,theta_s,speed_m_s,seed,route,wall_s,waypoints_reached,reason
+timestamp_th0.9_v5_s41_h2550_satW,setup failed: never armed,0.9,5,41,rect,,0,armed once but stayed on the ground (log set aside); never armed in 12 further attempts; not analysed
+timestamp_th0_v15_s39_h2550_satW,setup failed: never armed,0,15,39,rect,,0,armed once but stayed on the ground (log set aside); never armed in 12 further attempts; not analysed

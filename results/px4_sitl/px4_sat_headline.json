@@ -178,5 +178,15 @@
  "min_margin_default_theta_cl_m": 5.52,
  "min_margin_window_nonempty_cl_m": 3.93,
  "margin_at_cap_cl_m": 19.86,
- "gamma_req_10m_m_s": 6.14
+ "gamma_req_10m_m_s": 6.14,
+ "amplification": {
+  "certified_factor": 3.258,
+  "slope_through_origin": 1.209,
+  "per_flight_ratios": 121,
+  "per_flight_above_certified": 0,
+  "est_err_max_among_those_m": null,
+  "excess_over_certified_max_m": 0.412,
+  "benign_route_dev_spread_median_m": 4.679,
+  "benign_route_dev_spread_max_m": 9.413
+ }
 }

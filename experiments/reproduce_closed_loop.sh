@@ -20,11 +20,13 @@ PY="$W/venv/bin/python"
     kconfiglib jinja2 jsonschema pyyaml pyros-genmsg packaging toml
 export PATH="$W/venv/bin:$PATH"
 
-# ---- PX4 v1.15.4 with the two-line aiding patch -------------------------
+# ---- PX4 v1.15.4 with the two-line aiding patch and the simulator wind patch
+# (with the wind parameters at zero the simulator is unchanged)
 if [ ! -x PX4-Autopilot/build/px4_sitl_default/bin/px4 ]; then
   git clone --depth 1 -b v1.15.4 --recurse-submodules --shallow-submodules \
       https://github.com/PX4/PX4-Autopilot
-  (cd PX4-Autopilot && git apply "$REPO/patches/px4_v1.15.4_sitl_aiding.patch" && make px4_sitl_default)
+  (cd PX4-Autopilot && git apply "$REPO/patches/px4_v1.15.4_sitl_aiding.patch" \
+      && git apply "$REPO/patches/px4_v1.15.4_sih_wind.patch" && make px4_sitl_default)
 fi
 PX4="$W/PX4-Autopilot/build/px4_sitl_default"
 
@@ -49,12 +51,14 @@ for pass in 1 2; do
     "$PY" experiments/px4_sitl/run_campaign.py --px4 "$PX4" --out "$W/runs/satB" --airframe b --jobs "$JOBS" --set "$set"
     "$PY" experiments/ardupilot_sitl/run_campaign_ap.py --build "$W/ap_patched" --arm patched --out "$W/runs/apP" --jobs "$JOBS" --set "$set"
   done
+  "$PY" experiments/px4_sitl/run_campaign.py --px4 "$PX4" --out "$W/runs/satW" --wind --jobs "$JOBS" --set sat-calibration
+  "$PY" experiments/px4_sitl/run_campaign.py --px4 "$PX4" --out "$W/runs/satW" --wind --jobs "$JOBS" --set sat-validation --seeds 40,41,42,43
   "$PY" experiments/ardupilot_sitl/run_campaign_ap.py --build "$W/ap_stock" --arm stock --out "$W/runs/apS" --jobs "$JOBS" --set sat-calibration
   "$PY" experiments/ardupilot_sitl/run_campaign_ap.py --build "$W/ap_stock" --arm stock --out "$W/runs/apS" --jobs "$JOBS" --set sat-validation --seeds 40,41,42,43
 done
 
-# ---- analysis (sat first: the other three read its frozen rate) ----------
-for s in sat satB apP apS; do
+# ---- analysis (sat first: the others read its frozen rate) ----------
+for s in sat satW satB apP apS; do
   "$PY" experiments/px4_sitl/analyse_sat.py --raw "$W/runs/$s" --suffix "$s"
 done
 "$PY" experiments/make_paper_figures.py

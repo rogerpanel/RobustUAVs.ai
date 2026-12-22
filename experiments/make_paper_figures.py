@@ -876,7 +876,7 @@ def block_transfer():
     import csv
     import json
     d = RESULTS / "px4_sitl"
-    files = {"B": d / "px4_satB_headline.json", "P": d / "ardupilot_apP_headline.json",
+    files = {"W": d / "px4_satW_headline.json", "B": d / "px4_satB_headline.json", "P": d / "ardupilot_apP_headline.json",
              "S": d / "ardupilot_apS_headline.json"}
     if not SAT or not all(f.exists() for f in files.values()):
         return
@@ -884,7 +884,7 @@ def block_transfer():
     mac = {}
     rows = [("PX4, airframe A (source)", SAT["all_attack"]["flights"], SAT["all_attack"]["completed"],
              SAT["all_attack"]["est_within_delta_cl"], SAT["all_attack"]["within_tube_cl"], SAT["gamma_cl_m_s"])]
-    names = {"B": "PX4, airframe B ($2.5$\\,kg)", "P": "ArduCopter, patched", "S": "ArduCopter, stock"}
+    names = {"W": "PX4, airframe A, wind", "B": "PX4, airframe B ($2.5$\\,kg)", "P": "ArduCopter, patched", "S": "ArduCopter, stock"}
     for k, h in H.items():
         a, t = h["all_attack"], h["transfer"]
         mac[f"Tr{k}Runs"] = h["runs"]
@@ -901,6 +901,14 @@ def block_transfer():
         mac[f"Tr{k}Amp"] = f"{a['amplification_max']:.1f}"
         mac[f"Tr{k}TubeUse"] = f"{100 * a['tube_use_max']:.0f}"
         mac[f"Tr{k}HoverMiss"] = a["flights"] - a["est_within_delta_hover"]
+        mac[f"Tr{k}FrozenRatio"] = f"{t['ratio_budget_max_m_s']:.2f}"
+        mac[f"Tr{k}NotStarted"] = len(h["not_started"])
+        am = h["amplification"]
+        mac[f"Tr{k}Slope"] = f"{am['slope_through_origin']:.1f}"
+        mac[f"Tr{k}AmpAbove"] = am["per_flight_above_certified"]
+        mac[f"Tr{k}AmpExcess"] = f"{am['excess_over_certified_max_m']:.1f}"
+        mac[f"Tr{k}AmpErr"] = "" if am["est_err_max_among_those_m"] is None else f"{am['est_err_max_among_those_m']:.2f}"
+        mac[f"Tr{k}DevSpread"] = f"{am['benign_route_dev_spread_median_m']:.1f}"
         rows.append((names[k], a["flights"], a["completed"], t["est_within_delta_frozen"],
                      t["within_tube_frozen"], h["gamma_cl_m_s"]))
     st = [r for r in csv.DictReader(open(d / "ardupilot_apS_runs.csv")) if r["kind"] == "attack"]
@@ -912,6 +920,8 @@ def block_transfer():
     mac["TrSBenign"] = H["S"]["benign_flights"]
     mac["TrBRepeated"] = sum(1 for _ in open(d / "px4_satB_excluded_runs.csv")) - 1
     mac["TrFlights"] = sum(h["runs"] for h in H.values())
+    mac["TrASlope"] = f"{SAT['amplification']['slope_through_origin']:.1f}"
+    mac["TrADevSpread"] = f"{SAT['amplification']['benign_route_dev_spread_median_m']:.1f}"
     body = ["\\begin{tabularx}{\\columnwidth}{@{}Xrrrrr@{}}\n\\toprule\n"
             "\\textbf{Stack} & $n$ & done & est. & route & $r_{\\max}$\\\\\n\\midrule\n"]
     for nm, n, dn, e, tb, g in rows:
