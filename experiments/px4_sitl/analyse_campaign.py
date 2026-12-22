@@ -184,7 +184,7 @@ def main() -> int:
     if a.raw:
         reduce_raw(Path(a.raw))
     # flights of the saturating-attacker campaign are analysed by analyse_sat.py
-    tags = sorted(p.stem for p in SERIES.glob("*.json") if not p.stem.endswith(("_sat", "_satB", "_apS", "_apP")))
+    tags = sorted(p.stem for p in SERIES.glob("*.json") if not p.stem.endswith(("_sat", "_satB", "_satW", "_apS", "_apP")))
     if not tags:
         print("no reduced runs in results/px4_sitl/series; run with --raw first")
         return 1

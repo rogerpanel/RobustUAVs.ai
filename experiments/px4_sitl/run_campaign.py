@@ -115,6 +115,8 @@ def main() -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--jobs", type=int, default=3)
     ap.add_argument("--airframe", choices=["a", "b"], default="a")
+    ap.add_argument("--wind", action="store_true", help="wind stress campaign (airframe a), tags end _satW")
+    ap.add_argument("--seeds", default="", help="comma-separated subset of seeds (default: all)")
     ap.add_argument("--set", choices=["margin", "sat-calibration", "sat-validation"], default="margin",
                     help="margin: the first campaign (three estimators, fixed-margin attacker); "
                          "sat-*: saturating attacker, generation-time fusion")
@@ -127,7 +129,7 @@ def main() -> int:
     def run(job):
         arm, th, v, seed, hz, kind, route, attacker = (tuple(job) + ("rect", "margin"))[:8]
         tag = (f"{arm}_th{th:g}_v{v:g}_s{seed}_h{hz:g}" + ("" if route == "rect" else f"_r{route}")
-               + ("" if attacker == "margin" else ("_sat" if a.airframe == "a" else "_satB")))
+               + ("" if attacker == "margin" else ("_satW" if a.wind else "_sat" if a.airframe == "a" else "_satB")))
         meta = out / f"{tag}.json"
         if meta.exists() and json.load(open(meta)).get("status", "").startswith(("ok", "aborted", "flight")):
             return tag, "cached"
@@ -140,7 +142,7 @@ def main() -> int:
                 r = subprocess.run([sys.executable, str(HERE / "run_delay_flight.py"),
                                     "--px4", a.px4, "--out", str(out), "--tag", tag,
                                     "--arm", arm, "--theta", str(th), "--speed", str(v),
-                                    "--seed", str(seed), "--horizon-ms", str(hz), "--route", route, "--attacker", attacker, "--airframe", a.airframe,
+                                    "--seed", str(seed), "--horizon-ms", str(hz), "--route", route, "--attacker", attacker, "--airframe", a.airframe, *(["--wind"] if a.wind else []),
                                     "--instance", str(inst), "--timeout", "420"],
                                    capture_output=True, text=True)
                 line = (r.stdout.strip().splitlines() or ["?"])[-1]
@@ -155,6 +157,9 @@ def main() -> int:
     with ThreadPoolExecutor(a.jobs) as ex:
         todo = {"margin": jobs, "sat-calibration": jobs_sat_calibration,
                 "sat-validation": jobs_sat_validation}[a.set]()
+        if a.seeds:
+            keep = {int(x) for x in a.seeds.split(",")}
+            todo = [j for j in todo if j[3] in keep]
         list(ex.map(run, todo))
     return 0
 

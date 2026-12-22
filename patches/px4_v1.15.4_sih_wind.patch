@@ -1,0 +1,107 @@
+diff --git a/src/modules/simulation/simulator_sih/sih.cpp b/src/modules/simulation/simulator_sih/sih.cpp
+index 1fa0765..a2e0322 100644
+--- a/src/modules/simulation/simulator_sih/sih.cpp
++++ b/src/modules/simulation/simulator_sih/sih.cpp
+@@ -210,6 +210,28 @@ void Sih::sensor_step()
+ 
+ 	read_motors(dt);
+ 
++	// wind: constant mean plus a first-order Gauss-Markov gust (time constant 2 s) on N and E
++	{
++		const float sg = _sih_wind_gust.get();
++
++		if (sg > 0.f && dt > 0.f) {
++			if (_wind_rng == 0) { _wind_rng = 2463534242u ^ (uint32_t)_sih_wind_seed.get(); }
++
++			for (int i = 0; i < 2; i++) {
++				float g = -6.f;
++
++				for (int k = 0; k < 12; k++) {
++					_wind_rng ^= _wind_rng << 13; _wind_rng ^= _wind_rng >> 17; _wind_rng ^= _wind_rng << 5;
++					g += (float)(_wind_rng >> 8) / 16777216.f;
++				}
++
++				_gust_I(i) += -_gust_I(i) * dt / 2.f + sg * sqrtf(dt) * g;
++			}
++		}
++
++		_wind_I = Vector3f(_sih_wind_n.get() + _gust_I(0), _sih_wind_e.get() + _gust_I(1), 0.f);
++	}
++
+ 	generate_force_and_torques();
+ 
+ 	equations_of_motion(dt);
+@@ -304,7 +326,7 @@ void Sih::generate_force_and_torques()
+ 		_Mt_B = Vector3f(_L_ROLL * _T_MAX * (-_u[0] + _u[1] + _u[2] - _u[3]),
+ 				 _L_PITCH * _T_MAX * (+_u[0] - _u[1] + _u[2] - _u[3]),
+ 				 _Q_MAX * (+_u[0] + _u[1] - _u[2] - _u[3]));
+-		_Fa_I = -_KDV * _v_I;   // first order drag to slow down the aircraft
++		_Fa_I = -_KDV * (_v_I - _wind_I);   // first order drag on the air-relative velocity
+ 		_Ma_B = -_KDW * _w_B;   // first order angular damper
+ 
+ 	} else if (_vehicle == VehicleType::FW) {
+diff --git a/src/modules/simulation/simulator_sih/sih.hpp b/src/modules/simulation/simulator_sih/sih.hpp
+index a422797..ee8ad4f 100644
+--- a/src/modules/simulation/simulator_sih/sih.hpp
++++ b/src/modules/simulation/simulator_sih/sih.hpp
+@@ -109,6 +109,9 @@ public:
+ 	void run() override;
+ 
+ 	static float generate_wgn();    // generate white Gaussian noise sample
++	matrix::Vector3f _wind_I{};     // wind velocity in the inertial frame [m/s]
++	matrix::Vector3f _gust_I{};
++	uint32_t _wind_rng{0};
+ 
+ 	// generate white Gaussian noise sample as a 3D vector with specified std
+ 	static matrix::Vector3f noiseGauss3f(float stdx, float stdy, float stdz);
+@@ -273,6 +276,10 @@ private:
+ 		(ParamFloat<px4::params::SIH_L_PITCH>) _sih_l_pitch,
+ 		(ParamFloat<px4::params::SIH_KDV>) _sih_kdv,
+ 		(ParamFloat<px4::params::SIH_KDW>) _sih_kdw,
++		(ParamFloat<px4::params::SIH_WIND_N>) _sih_wind_n,
++		(ParamFloat<px4::params::SIH_WIND_E>) _sih_wind_e,
++		(ParamFloat<px4::params::SIH_WIND_GUST>) _sih_wind_gust,
++		(ParamInt<px4::params::SIH_WIND_SEED>) _sih_wind_seed,
+ 		(ParamInt<px4::params::SIH_LOC_LAT0>) _sih_lat0,
+ 		(ParamInt<px4::params::SIH_LOC_LON0>) _sih_lon0,
+ 		(ParamFloat<px4::params::SIH_LOC_H0>) _sih_h0,
+diff --git a/src/modules/simulation/simulator_sih/sih_params.c b/src/modules/simulation/simulator_sih/sih_params.c
+index 60dd336..75838dd 100644
+--- a/src/modules/simulation/simulator_sih/sih_params.c
++++ b/src/modules/simulation/simulator_sih/sih_params.c
+@@ -338,3 +338,35 @@ PARAM_DEFINE_FLOAT(SIH_T_TAU, 0.05f);
+  * @group Simulation In Hardware
+  */
+ PARAM_DEFINE_INT32(SIH_VEHICLE_TYPE, 0);
++
++/**
++ * Mean wind, north component (multicopter)
++ *
++ * @unit m/s
++ * @group Simulation In Hardware
++ */
++PARAM_DEFINE_FLOAT(SIH_WIND_N, 0.0f);
++
++/**
++ * Mean wind, east component (multicopter)
++ *
++ * @unit m/s
++ * @group Simulation In Hardware
++ */
++PARAM_DEFINE_FLOAT(SIH_WIND_E, 0.0f);
++
++/**
++ * Gust standard deviation per axis (first-order Gauss-Markov, 2 s)
++ *
++ * @unit m/s
++ * @min 0.0
++ * @group Simulation In Hardware
++ */
++PARAM_DEFINE_FLOAT(SIH_WIND_GUST, 0.0f);
++
++/**
++ * Seed of the gust sequence
++ *
++ * @group Simulation In Hardware
++ */
++PARAM_DEFINE_INT32(SIH_WIND_SEED, 1);

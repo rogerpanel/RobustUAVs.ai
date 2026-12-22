@@ -64,6 +64,7 @@ FIX_SIGMA_M = 0.30                            # per-axis position noise of an ai
 VEL_SIGMA_M_S = 0.20                          # per-axis velocity noise of an aiding fix
 HOME = (30.0, 90.0, 489.4)                     # magnetic declination ~0 (-0.03 deg): EV frame = mag frame
 CRUISE_ALT = 30.0
+WIND_MEAN, WIND_GUST = 6.0, 2.0                # m/s: mean wind and per-axis gust std (--wind)
 # Rectangular circuit, local N/E metres from home: four cruise legs, three
 # 90-degree turns. Total path 1000 m.
 CIRCUIT = [(0.0, 0.0), (300.0, 0.0), (300.0, 200.0), (0.0, 200.0), (0.0, 0.0)]
@@ -122,6 +123,12 @@ def write_params(etc: Path, a) -> None:
         p += [("SIH_MASS", 2.5), ("SIH_IXX", 0.06), ("SIH_IYY", 0.06), ("SIH_IZZ", 0.10),
               ("SIH_L_ROLL", 0.3), ("SIH_L_PITCH", 0.3), ("SIH_T_MAX", 10.0),
               ("SIH_Q_MAX", 0.25), ("SIH_KDV", 0.6)]
+    if getattr(a, "wind", False):
+        # Wind stress (needs patches/px4_v1.15.4_sih_wind.patch): mean wind of
+        # WIND_MEAN from a seed-dependent direction, plus gusts.
+        d = math.radians((a.seed * 47) % 360)
+        p += [("SIH_WIND_N", round(WIND_MEAN * math.cos(d), 3)), ("SIH_WIND_E", round(WIND_MEAN * math.sin(d), 3)),
+              ("SIH_WIND_GUST", WIND_GUST), ("SIH_WIND_SEED", a.seed)]
     with open(etc / "init.d-posix" / "px4-rc.params", "a") as fh:
         fh.write("\n# --- run_delay_flight.py ---\n")
         for k, v in p:
@@ -151,6 +158,8 @@ def main() -> int:
     ap.add_argument("--airframe", choices=["a", "b"], default="a",
                     help="a: the 1 kg SIH quadrotor of the main campaign; b: a 2.5 kg quadrotor "
                          "with lower thrust-to-weight, used for the transfer campaign")
+    ap.add_argument("--wind", action="store_true",
+                    help="6 m/s mean wind from a seed-dependent direction with 2 m/s gusts")
     ap.add_argument("--instance", type=int, default=0)
     ap.add_argument("--speed-factor", type=float, default=4.0)
     ap.add_argument("--timeout", type=float, default=900.0, help="wall seconds")
@@ -176,7 +185,7 @@ def main() -> int:
                              "-w", str(run / "rootfs"), str(run / "etc")],
                             env=env, stdout=log, stderr=subprocess.STDOUT,
                             stdin=subprocess.DEVNULL, start_new_session=True)
-    meta = {"tag": a.tag, "airframe": a.airframe, "arm": a.arm, "theta_s": a.theta, "speed_m_s": a.speed,
+    meta = {"tag": a.tag, "airframe": a.airframe, "wind": bool(a.wind), "arm": a.arm, "theta_s": a.theta, "speed_m_s": a.speed,
             "seed": a.seed, "horizon_ms": a.horizon_ms, "attacker_extra_per_hop_s": extra,
             "H": len(MAL_HOPS) if a.theta > 0 else 0, "fix_sigma_m": FIX_SIGMA_M,
             "report_period_s": REPORT_PERIOD_S, "route": a.route, "attacker": a.attacker, "circuit_ne_m": circuit,

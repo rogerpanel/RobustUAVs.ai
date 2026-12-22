@@ -158,3 +158,30 @@ Two questions, each with its test fixed here:
 
 Launch failures are handled by the rule above: repeated only for a failure
 before take-off, with every excluded run listed.
+
+## Wind-and-gust stress campaign (protocol fixed before flying)
+
+The transfer campaigns happened to land on stacks with a lower interface ratio
+than the calibration source, so the frozen rate was not challenged. This
+campaign perturbs the source stack itself (PX4, airframe A) with a disturbance
+the calibration never saw.
+
+* Simulator change: `patches/px4_v1.15.4_sih_wind.patch` adds wind to the SIH
+  multicopter model (drag acts on the air-relative velocity). Wind is a
+  constant 6 m/s from a seed-dependent direction (`47 x seed mod 360` degrees)
+  plus gusts, a first-order Gauss-Markov process per horizontal axis with
+  2 m/s standard deviation and a 2 s time constant, seeded by the flight seed.
+  With the wind parameters at zero the model is the one of the main campaign.
+* Flights: `--wind`, tags end `_satW`. The calibration set (seeds 37-39) and the
+  held-out-seed block (seeds 40-43), same jobs as the main campaign.
+* Test (the one that counts): the rate frozen from the calm campaign
+  (3.39 m/s) is applied unchanged to every attacked windy flight, paired with
+  the windy benign flight of the same seed, speed and route (same wind
+  sequence). Reported: flights inside the estimation bound and inside the
+  tube, and the largest ratio. The windy calibration ratio is reported too.
+  If the frozen rate fails, that is reported as the boundary of the claim.
+* Repeats: only for a failure before take-off, listed as before.
+
+    python run_campaign.py --px4 <build> --out runs/satW --wind --jobs 3 --set sat-calibration
+    python run_campaign.py --px4 <build> --out runs/satW --wind --jobs 3 --set sat-validation --seeds 40,41,42,43
+    python analyse_sat.py --raw runs/satW --suffix satW
