@@ -94,9 +94,9 @@ route: the error bound and the certified tube hold in all of them. Applied uncha
 in wind and gusts, all $\TrBAttack$ on a heavier airframe and all
 $\TrPAttack$ on a second autopilot,
 ArduPilot, once it fuses each report at its generation time; unmodified, that
-autopilot aborts $\TrSLost$ of $\TrSAttack$ attacked missions. A second
-execution of every campaign keeps all $\RepN$ attacked flights in the tube
-and $\RepEst$ within the error bound. A rate taken
+autopilot aborts $\TrSLost$ of $\TrSAttack$ attacked missions. Over $\CovN$ attacked flights that took no part in the calibration, in two
+independent executions, the certified tube holds in all and the error bound in
+all but one: at least $\CovEstLower\%$ of flights at $95\%$ confidence. A rate taken
 from real jamming and spoofing flights in hover would have been
 \SatGammaRatio{} times too low. Under the stated conditions,
 the composed defence certifies a non-empty detector window where neither layer
@@ -225,7 +225,8 @@ the fusion requirement, but a rate taken from real hover flights under other
 attacks did not transfer (\S\ref{sec:sitl}); a deployment must repeat the
 calibration on its own estimator.
 \end{enumerate}
-Throughout, ``certified'' means proved under \ref{c:lip}--\ref{c:interface}. The
+Throughout, ``certified'' means proved under \ref{c:lip}--\ref{c:interface},
+the last of which is supported by measured coverage (\S\ref{sec:sitl}). The
 bound also concerns a proportion of missions drawn from a stated distribution
 (\S\ref{sec:probspace}), not any individual flight.
 
@@ -1269,10 +1270,8 @@ largest attributable estimate error over the cruise divided by the budget
 $H\theta$. The $\SatCalN$ \emph{calibration} flights cover three seeds,
 airspeeds of $5$, $10$ and $15$\,m/s and $\theta\in\{0.25,0.5,0.75,0.9\}$\,s,
 and the calibrated rate is their largest ratio,
-$\gamma_{\mathrm{cl}}=\max r$. If a further flight were exchangeable with these, its ratio would exceed the
-largest of $n$ with probability at most $1/(n+1)$, about $3\%$; we report this
-as a guide and not as a guarantee, because the ratio depends on $\theta$ and
-the largest ratios come from the nine flights at $\theta=0.9$\,s. The $\SatValN$ \emph{validation} flights choose nothing. They
+$\gamma_{\mathrm{cl}}=\max r$. This is a sample maximum; how often a flight that did not choose it stays
+below it is measured, not assumed (see \emph{Replication}). The $\SatValN$ \emph{validation} flights choose nothing. They
 use ten further seeds: four on the calibration grid, two airspeeds off it
 ($7.5$ and $12.5$\,m/s), a different route (a $1.04$\,km zigzag with twice as
 many turns, some of them reversals), and two thresholds off the grid ($0.375$
@@ -1327,7 +1326,7 @@ Appendix~\ref{app:supp}). On the source stack in a $6$\,m/s wind with
 $2$\,m/s gusts, which the calibration never saw, both inequalities hold in all
 $\TrWAttack$ attacked flights, the ratio reaching $\TrWFrozenRatio$\,m/s;
 recalibrated in wind ($\TrWGamma$\,m/s), one of $\TrWValN$ held-out flights
-exceeds the estimate bound, as the coverage statement allows. On a second airframe ($2.5$\,kg, thrust-to-weight
+exceeds the estimate bound. On a second airframe ($2.5$\,kg, thrust-to-weight
 $1.63$ against $2.04$, twice the drag) both inequalities hold in all
 $\TrBAttack$ attacked flights; its own calibration gives $\TrBGamma$\,m/s and
 holds on its $\TrBValN$ held-out flights. In $\TrBAmpAbove$ of its flights the route deviation exceeds
@@ -1356,14 +1355,17 @@ $\RepDiffMax$\,m, and the second execution calibrates $\RepGamma$\,m/s. Under
 the rate frozen from the first, the tube holds in all $\RepN$ attacked flights
 of the second and the estimate bound in $\RepEst$; the exception, on the
 second airframe, has a ratio of $\RepWorst$\,m/s. Stock ArduCopter again
-completes $\RepStockDone$ of $\RepStockN$. So $\gamma_{\mathrm{cl}}$ is a
-sample maximum with the coverage stated above, not a constant of the stack.
+completes $\RepStockDone$ of $\RepStockN$. Pooled over both executions and the four conforming stacks, $\CovN$ attacked
+flights took no part in choosing $\gamma_{\mathrm{cl}}$. The tube holds in
+all of them and the estimate bound in all but that one, so with $95\%$
+confidence (one-sided Clopper--Pearson) at least $\CovTubeLower\%$ and
+$\CovEstLower\%$ of such flights satisfy them. This measured coverage is the
+evidence for condition~\ref{c:interface}.
 
 \emph{Limits.} Every flight is simulated, on two airframes and two
 autopilots, so the result is that the bound transfers across these stacks,
 not that $\gamma_{\mathrm{cl}}$ holds on any vehicle; a deployment must repeat
-the calibration. The coverage
-statement assumes exchangeability with the calibration flights. Of $\SatRuns$
+the calibration. The coverage figure pools these stacks and speaks for flights like them. Of $\SatRuns$
 scheduled flights, $\SatNotStarted$ ($3$ attacked, all held-out, and $2$
 benign) never armed after repeated attempts and are not analysed, and four that
 armed but did not leave the ground (one benign) were flown again; a flight was

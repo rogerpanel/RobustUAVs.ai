@@ -939,6 +939,41 @@ def block_transfer():
                     diffs.append(abs(e - float(m_["attr_est_err_max_m"])))
         st_ = [r for r in csv.DictReader(open(rep_dir / "ardupilot_apS_runs.csv")) if r["kind"] == "attack"]
         diffs.sort()
+        # Pooled coverage of the frozen rate: every attacked flight, in either
+        # execution and on any stack that meets the fusion condition, that had
+        # no part in choosing the rate (the 36 calibration flights of the first
+        # execution are left out). One-sided Clopper-Pearson bounds at 95%.
+        pn = pe = pt = 0
+        for base in (d, rep_dir):
+            for f in ("px4_sat", "px4_satW", "px4_satB", "ardupilot_apP"):
+                for r in csv.DictReader(open(base / f"{f}_runs.csv")):
+                    if r["kind"] != "attack" or not r.get("ratio_budget_m_s"):
+                        continue
+                    if base == d and f == "px4_sat" and r["group"] == "calibration":
+                        continue
+                    b = float(r["budget_s"])
+                    pn += 1
+                    pe += float(r["attr_est_err_max_m"]) > g * b + 1e-9
+                    pt += float(r["attr_route_dev_max_m"]) > g * b * amp
+
+        def cp_upper(k, n_, conf=0.95):
+            lo, hi = 0.0, 1.0
+            for _ in range(80):
+                mid = (lo + hi) / 2
+                cdf = sum(math.comb(n_, i) * mid ** i * (1 - mid) ** (n_ - i) for i in range(k + 1))
+                lo, hi = (mid, hi) if cdf > 1 - conf else (lo, mid)
+            return hi
+        mac.update({"CovN": pn, "CovEstMiss": pe, "CovTubeMiss": pt,
+                    "CovEstLower": f"{100 * (1 - cp_upper(pe, pn)):.1f}",
+                    "CovTubeLower": f"{100 * (1 - cp_upper(pt, pn)):.1f}"})
+        json.dump({"flights": pn, "estimate_bound_exceeded": pe, "tube_exceeded": pt,
+                   "frozen_rate_m_s": g, "confidence": 0.95,
+                   "estimate_bound_coverage_lower": round(1 - cp_upper(pe, pn), 5),
+                   "tube_coverage_lower": round(1 - cp_upper(pt, pn), 5),
+                   "note": "attacked flights of both executions on PX4 (calm, wind, second airframe) and "
+                           "patched ArduCopter; the 36 calibration flights of the first execution excluded; "
+                           "one-sided Clopper-Pearson"},
+                  open(d / "pooled_coverage.json", "w"), indent=1)
         mac.update({"RepN": n, "RepEst": est, "RepEstMiss": n - est, "RepTube": tube,
                     "RepWorst": f"{worst:.2f}", "RepStockN": len(st_),
                     "RepStockDone": sum(int(r["completed"]) for r in st_),

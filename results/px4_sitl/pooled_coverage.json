@@ -1,0 +1,10 @@
+{
+ "flights": 936,
+ "estimate_bound_exceeded": 1,
+ "tube_exceeded": 0,
+ "frozen_rate_m_s": 3.3861,
+ "confidence": 0.95,
+ "estimate_bound_coverage_lower": 0.99494,
+ "tube_coverage_lower": 0.9968,
+ "note": "attacked flights of both executions on PX4 (calm, wind, second airframe) and patched ArduCopter; the 36 calibration flights of the first execution excluded; one-sided Clopper-Pearson"
+}
