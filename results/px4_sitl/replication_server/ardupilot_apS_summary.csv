@@ -1,0 +1,9 @@
+group,theta_s,flights,completed,evaded,est_within_delta_cl,within_tube_cl,est_within_delta_hover,within_tube_hover,ratio_budget_max_m_s,ratio_realised_max_m_s,attr_est_err_max_m,attr_route_dev_max_m,attack_only_est_err_max_m,amplification_max,tube_use_max,arrival_slip_max_s,budget_used_mean,ev_fused_fraction_min
+calibration,0.25,9,9,9,9,9,0,9,7.948,15.2964,3.974,0.847,4.015,0.225,0.007,1.11,0.522,1.0
+calibration,0.5,9,0,9,9,9,0,3,57.035,74.8294,57.035,11.828,57.111,0.414,0.047,,0.761,0.9928
+calibration,0.75,9,0,9,9,9,0,4,76.7187,91.2666,115.078,24.861,115.046,0.281,0.066,,0.841,0.9906
+calibration,0.9,9,0,9,9,9,0,7,69.7117,80.2359,125.481,11.647,125.407,0.123,0.026,,0.867,0.9913
+val_seed,0.25,12,12,12,12,12,0,12,8.126,15.7542,4.063,0.859,4.064,0.3,0.007,1.39,0.522,1.0
+val_seed,0.5,12,0,12,12,12,0,4,53.208,69.7993,53.208,35.665,53.203,1.192,0.143,,0.76,0.9938
+val_seed,0.75,12,0,12,12,12,0,6,71.6693,85.2868,107.504,25.5,107.754,0.332,0.068,,0.84,0.9842
+val_seed,0.9,12,0,12,12,12,0,9,72.7272,83.8247,130.909,19.55,130.903,0.193,0.043,,0.867,0.9879

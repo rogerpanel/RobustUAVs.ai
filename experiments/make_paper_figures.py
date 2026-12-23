@@ -920,6 +920,30 @@ def block_transfer():
     mac["TrSBenign"] = H["S"]["benign_flights"]
     mac["TrBRepeated"] = sum(1 for _ in open(d / "px4_satB_excluded_runs.csv")) - 1
     mac["TrFlights"] = sum(h["runs"] for h in H.values())
+    rep_dir = d / "replication_server"
+    if (rep_dir / "px4_sat_runs.csv").exists():
+        # Independent re-execution of every campaign on another host; the rate
+        # frozen from this artifact's main campaign is applied to its flights.
+        amp = math.exp(L_LOC * T_C); g = SAT["gamma_cl_m_s"]
+        n = est = tube = 0; worst = 0.0; diffs = []
+        for f in ("px4_sat", "px4_satW", "px4_satB", "ardupilot_apP"):
+            mine = {r["tag"]: r for r in csv.DictReader(open(d / f"{f}_runs.csv"))}
+            for r in csv.DictReader(open(rep_dir / f"{f}_runs.csv")):
+                if r["kind"] != "attack" or not r.get("ratio_budget_m_s"):
+                    continue
+                b = float(r["budget_s"]); e = float(r["attr_est_err_max_m"])
+                n += 1; est += e <= g * b + 1e-9; tube += float(r["attr_route_dev_max_m"]) <= g * b * amp
+                worst = max(worst, float(r["ratio_budget_m_s"]))
+                m_ = mine.get(r["tag"], {})
+                if f.startswith("px4") and m_.get("attr_est_err_max_m"):
+                    diffs.append(abs(e - float(m_["attr_est_err_max_m"])))
+        st_ = [r for r in csv.DictReader(open(rep_dir / "ardupilot_apS_runs.csv")) if r["kind"] == "attack"]
+        diffs.sort()
+        mac.update({"RepN": n, "RepEst": est, "RepEstMiss": n - est, "RepTube": tube,
+                    "RepWorst": f"{worst:.2f}", "RepStockN": len(st_),
+                    "RepStockDone": sum(int(r["completed"]) for r in st_),
+                    "RepDiffMed": f"{diffs[len(diffs) // 2]:.1f}", "RepDiffMax": f"{diffs[-1]:.1f}",
+                    "RepGamma": f"{json.load(open(rep_dir / 'px4_sat_headline.json'))['gamma_cl_m_s']:.2f}"})
     mac["TrASlope"] = f"{SAT['amplification']['slope_through_origin']:.1f}"
     mac["TrADevSpread"] = f"{SAT['amplification']['benign_route_dev_spread_median_m']:.1f}"
     body = ["\\begin{tabularx}{\\columnwidth}{@{}Xrrrrr@{}}\n\\toprule\n"

@@ -1,0 +1,92 @@
+{
+ "px4_sat:session": {
+  "n": 133,
+  "done": 133,
+  "est": 132,
+  "tube": 133,
+  "rawtube": 133,
+  "rmax": 3.39,
+  "tube_use": 0.45
+ },
+ "px4_sat:server": {
+  "n": 132,
+  "done": 132,
+  "est": 132,
+  "tube": 132,
+  "rawtube": 132,
+  "rmax": 3.28,
+  "tube_use": 0.43
+ },
+ "px4_satW:session": {
+  "n": 83,
+  "done": 83,
+  "est": 83,
+  "tube": 83,
+  "rawtube": 83,
+  "rmax": 3.15,
+  "tube_use": 0.39
+ },
+ "px4_satW:server": {
+  "n": 81,
+  "done": 81,
+  "est": 81,
+  "tube": 81,
+  "rawtube": 81,
+  "rmax": 3.12,
+  "tube_use": 0.37
+ },
+ "px4_satB:session": {
+  "n": 136,
+  "done": 136,
+  "est": 136,
+  "tube": 136,
+  "rawtube": 136,
+  "rmax": 2.74,
+  "tube_use": 0.38
+ },
+ "px4_satB:server": {
+  "n": 135,
+  "done": 135,
+  "est": 134,
+  "tube": 135,
+  "rawtube": 135,
+  "rmax": 3.81,
+  "tube_use": 0.49
+ },
+ "ardupilot_apP:session": {
+  "n": 136,
+  "done": 136,
+  "est": 136,
+  "tube": 136,
+  "rawtube": 136,
+  "rmax": 0.73,
+  "tube_use": 0.07
+ },
+ "ardupilot_apP:server": {
+  "n": 136,
+  "done": 136,
+  "est": 136,
+  "tube": 136,
+  "rawtube": 136,
+  "rmax": 0.71,
+  "tube_use": 0.06
+ },
+ "ardupilot_apS:session": {
+  "n": 84,
+  "done": 21,
+  "est": 3,
+  "tube": 74,
+  "rawtube": 72,
+  "rmax": 77.34,
+  "tube_use": 3.52
+ },
+ "ardupilot_apS:server": {
+  "n": 84,
+  "done": 21,
+  "est": 3,
+  "tube": 72,
+  "rawtube": 68,
+  "rmax": 76.72,
+  "tube_use": 3.23
+ }
+}

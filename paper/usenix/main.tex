@@ -94,7 +94,9 @@ route: the error bound and the certified tube hold in all of them. Applied uncha
 in wind and gusts, all $\TrBAttack$ on a heavier airframe and all
 $\TrPAttack$ on a second autopilot,
 ArduPilot, once it fuses each report at its generation time; unmodified, that
-autopilot aborts $\TrSLost$ of $\TrSAttack$ attacked missions. A rate taken
+autopilot aborts $\TrSLost$ of $\TrSAttack$ attacked missions. A second
+execution of every campaign keeps all $\RepN$ attacked flights in the tube
+and $\RepEst$ within the error bound. A rate taken
 from real jamming and spoofing flights in hover would have been
 \SatGammaRatio{} times too low. Under the stated conditions,
 the composed defence certifies a non-empty detector window where neither layer
@@ -1333,8 +1335,7 @@ $e^{LT_c}$ times the estimate error; all have an error below $0.5$\,m, where
 the ratio is dominated by the spread between benign flights of one seed
 (median $\TrBDevSpread$\,m). Fitted over all flights, the deviation is
 $\TrASlope$ to $\TrWSlope$ times the error on PX4 and negligible on
-ArduCopter, and it never exceeds $e^{LT_c}$ times the error by more than
-$\TrBAmpExcess$\,m. The
+ArduCopter. The
 second autopilot is ArduCopter~4.5.7, with another estimator (EKF3),
 controller and vehicle model. Its stock code does not meet
 condition~\ref{c:interface}: it re-estimates the sender's clock offset from
@@ -1346,6 +1347,17 @@ generation time, all $\TrPAttack$ attacked flights complete inside both
 bounds, with a largest ratio of $\TrPGamma$\,m/s. A first PX4 campaign
 (Table~\ref{tab:sitl}, Appendix~\ref{app:supp}) agrees: fusing on arrival or
 rejecting late reports loses the route.
+
+\emph{Replication.} Flights do not repeat exactly, because the relay runs
+beside the simulator and not in lockstep with it, so every campaign was flown
+a second time on another host and toolchain. The same seed then gives an
+attributable error that differs by a median of $\RepDiffMed$\,m and up to
+$\RepDiffMax$\,m, and the second execution calibrates $\RepGamma$\,m/s. Under
+the rate frozen from the first, the tube holds in all $\RepN$ attacked flights
+of the second and the estimate bound in $\RepEst$; the exception, on the
+second airframe, has a ratio of $\RepWorst$\,m/s. Stock ArduCopter again
+completes $\RepStockDone$ of $\RepStockN$. So $\gamma_{\mathrm{cl}}$ is a
+sample maximum with the coverage stated above, not a constant of the stack.
 
 \emph{Limits.} Every flight is simulated, on two airframes and two
 autopilots, so the result is that the bound transfers across these stacks,
@@ -1394,26 +1406,21 @@ Fig.~\ref{fig:sensitivity} how tight the detector must be for a given corridor.
 The interface, rather than the theorem, determines the outcome: the tube follows
 in a few steps from a classical inequality, whereas the order-of-magnitude gap
 between the kinematic bound and the calibrated rate separates a vacuous certified
-window from one that contains the operating point. Tightening
-cross-layer guarantees is therefore primarily a measurement problem.
+window from one that contains the operating point. 
 
 \emph{Interface calibration.} The principal limitation is
-condition~\ref{c:interface}. The closed-loop campaigns calibrate the rate on
-the delay class, in cruise, test it on flights that did not choose it, and
-carry it unchanged to a second airframe and a second autopilot
-(\S\ref{sec:sitl}). What remains is that all of these flights are simulated:
-the real flights we have do not contain the attack, and the hover rate they
-give was too low by a factor of \SatGammaRatio. A deployment should repeat the
-calibrate-then-validate procedure on its own estimator and evaluate
-Eq.~\eqref{eq:thetastar} at its own values.
+condition~\ref{c:interface}. The rate is calibrated on the delay class, in
+cruise, tested on flights that did not choose it, carried unchanged to wind, a
+second airframe and a second autopilot, and re-executed (\S\ref{sec:sitl}).
+All of that is simulation: the real flights we have do not contain the attack,
+and the hover rate they give was too low by a factor of \SatGammaRatio. A
+deployment should repeat the procedure on its own estimator.
 
-\emph{Re-anchoring, denial and conservativeness.} A delay adversary satisfies
-Definition~\ref{def:reanchor} by construction, postponing corrections without
-suppressing them; an adversary that denies updates outright does not, and the
-certified radius then grows as $e^{LT_d}$, where $T_d$ is the achieved denial
-duration. Certifying against sustained denial requires either a link-layer
-bound on outage length or a fallback whose guarantee does not depend on $L$,
-the runtime-assurance direction of \S\ref{sec:related}.
+\emph{Denial.} A delay adversary postpones corrections without suppressing
+them (Definition~\ref{def:reanchor}). One that denies updates outright makes
+the certified radius grow as $e^{LT_d}$ with the denial duration $T_d$;
+certifying against it needs a link-layer bound on outage length or a fallback
+that does not depend on $L$ (\S\ref{sec:related}).
 
 \emph{Evidence classes and the amplification constant.} The same-platform
 pairings we release come from simulation (Appendix~\ref{sec:provenance_dist}); the
@@ -1421,14 +1428,11 @@ public data still contain none from real hardware. The amplification constant co
 Eq.~\eqref{eq:refmodel}, not the airframe; in closed loop the fitted factor
 is about $\TrASlope$ (\S\ref{sec:sitl}).
 
-\emph{Navigation anchor, detector scope and validity.} Completion outcomes come
-from a physics-informed analytical Monte Carlo backend calibrated against
-full-fidelity anchors, so we describe them as calibrated analytical outcomes. As to validity, the
-provenance flag bounds the construct risk that a pairing misrepresents its
-causal link; externally, three of the five sources and the closed-loop campaigns are simulations or calibrated twins, so absolute
-detector-performance numbers are corpus-specific, and what we expect to
-transfer is the structure, a property of store-and-forward scheduling and estimator behaviour
-rather than of any one simulator.
+\emph{Validity.} Completion outcomes come from an analytical Monte Carlo
+backend calibrated against full-fidelity anchors. Three of the five sources
+and all closed-loop campaigns are simulations or calibrated twins, so absolute
+detector-performance numbers are corpus-specific; what we expect to transfer
+is the structure.
 
 % =====================================================================
 \section{Conclusion}
@@ -1489,13 +1493,13 @@ operating-curve harness, the closed-loop SITL harnesses with the PX4 and ArduPil
 reduced flight logs, the certificate engine, the statistical analysis, and
 the figure generator. Every figure and table is produced from the committed result
 files and carries a provenance tag (real corpus, simulation-derived, or stated
-modelling parameter) in an artifact ledger; the harness is deterministic per
+modelling parameter) in an artifact ledger; the operating-curve harness is deterministic per
 seed, and the main comparisons are released per seed with their nonparametric
 tests. This
 discipline exposed two of our own measurement errors before publication: a
 sweep harness that accumulated across operating points, and a set of bus-attack
 labels that are not machine-readable per scenario, which we therefore derive
-and flag rather than guess. The closed-loop campaign is released per flight, calibration and held-out sets alike, with a list of every run that was flown and is not analysed and the reason. We intend to submit the artifact for evaluation.
+and flag rather than guess. The closed-loop campaigns, which are not repeatable flight by flight, are released per flight for both executions, with a list of every run that was flown and is not analysed and the reason. We intend to submit the artifact for evaluation.
 \ifanon
 An anonymised copy of the artifact is available for review at
 \url{https://anonymous.4open.science/r/From-Wire-to-Flight-UAVs/}; it will be
