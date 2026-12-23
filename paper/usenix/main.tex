@@ -1,7 +1,7 @@
 % =====================================================================
 % USENIX Security '27 submission. Set \anonfalse below for the named version.
 \documentclass[letterpaper,twocolumn,10pt]{article}
-\usepackage{usenix-2020-09}
+\usepackage{usenix}
 \usepackage{amsmath,amssymb,amsthm}
 \newtheorem{theorem}{Theorem}
 \newtheorem{lemma}{Lemma}
@@ -26,9 +26,10 @@
 % \anonfalse = named version for internal / supervisor review
 \newif\ifanon
 \anontrue
-% Own work is cited anonymously in the review version; the named entry
-% (uavewbench2026) returns with \anonfalse.
-\newcommand{\ownbenchcite}{\ifanon\cite{uavewbench2026anon}\else\cite{uavewbench2026}\fi}
+% The benchmark is unpublished and ships with this paper's artifact, so the
+% review version names it as part of this work and cites nothing; the named
+% entry (uavewbench2026) returns with \anonfalse.
+\newcommand{\ownbenchcite}{\ifanon(this work)\else\cite{uavewbench2026}\fi}
 
 % ---- shared style tokens --------------------------------------------
 \definecolor{netcol}{RGB}{31,78,121}
@@ -2026,7 +2027,8 @@ rejected by the adapter rather than emitted with a caveat.
 \section{Detectors with a Learned Score}
 \label{app:learned}
 \label{sec:roc}
-Much UAV intrusion detection relies on learned classifiers rather than
+Much UAV intrusion detection relies on learned
+classifiers~\cite{anaedevha2024robust,anaedevha2026tanode,anaedevha2026gp} rather than
 on the threshold detector of \S\ref{sec:harness}. A learned detector emits a
 score $\zeta(a)\in[0,1]$ and flags an event when $\zeta(a)\ge P_{\mathrm{th}}$;
 sweeping $P_{\mathrm{th}}$ traces the familiar receiver operating
