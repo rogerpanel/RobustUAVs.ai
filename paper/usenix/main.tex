@@ -78,31 +78,26 @@ University of Padua
 \begin{abstract}
 An intrusion detector on the communication links of an unmanned aerial vehicle
 (UAV) cannot stop every attack: an adversary who stays below its alarm threshold
-can still delay navigation messages and push the UAV off course. We define a
-schema that pairs each network attack with the navigation degradation it
-causes, ingest five public datasets under it, and prove a bound, computable
-from the detector's threshold, on how far such an attack can move the UAV: for
-a flight corridor of a given width, the loosest threshold that still keeps
-every evading attack inside it. Two measurements make the bound
+can still delay navigation messages and push the UAV off course. We pair each
+network attack with the navigation degradation it causes across five public
+datasets, and prove a bound, computable from the detector's threshold, on the
+deviation any evading attack can cause; for a flight corridor of a given width
+it yields the loosest safe threshold. Two measurements make the bound
 informative: hidden delay saturates at $4.84$\,s over $15{,}392$ relay hops,
 and the rate at which delay becomes position error, calibrated in closed-loop
-PX4 simulation under an attacker that spends the whole hidden budget, is at
-most $\SatGamma$\,m/s over $\SatCalN$ flights, against a kinematic worst case
-of $15$\,m/s. Because this rate is measured rather than proved, the guarantee
-is conditional, and we test it on $\SatValN$ flights that played no part in
-the calibration, with unseen seeds, airspeeds, thresholds and a different
-route: the error bound and the certified tube hold in all of them. Applied unchanged, the rate also holds in all $\TrWAttack$ attacked flights
-in wind and gusts, all $\TrBAttack$ on a heavier airframe and all
-$\TrPAttack$ on a second autopilot,
-ArduPilot, once it fuses each report at its generation time; unmodified, that
-autopilot aborts $\TrSLost$ of $\TrSAttack$ attacked missions. Over $\CovN$ attacked flights that took no part in the calibration, in two
-independent executions, the certified tube holds in all and the error bound in
-all but one: at least $\CovEstLower\%$ of flights at $95\%$ confidence. A rate taken
-from real jamming and spoofing flights in hover would have been
-\SatGammaRatio{} times too low. Under the stated conditions,
-the composed defence certifies a non-empty detector window where neither layer
-does so alone, which lets operators set thresholds against the contingency
-buffers they already declare for flight approval.
+PX4 simulation against an attacker that spends the whole hidden budget, is
+$\SatGamma$\,m/s, against a kinematic worst case of $15$\,m/s. Because this
+rate is measured rather than proved, the guarantee is conditional, and we test
+it. Over $\CovN$ attacked flights that took no part in the calibration,
+spanning unseen seeds, airspeeds, thresholds and routes, wind and gusts, a
+heavier airframe, a second autopilot (ArduPilot, once it fuses each report at
+its generation time) and two independent executions, the certified tube holds
+in all and the error bound in all but one: at least $\CovEstLower\%$ of
+flights at $95\%$ confidence. Unmodified, ArduPilot aborts $\TrSLost$ of
+$\TrSAttack$ attacked missions. Under the stated conditions, the composed
+defence certifies a non-empty detector window where neither layer does so
+alone, which lets operators set thresholds against the contingency buffers
+they already declare for flight approval.
 \end{abstract}
 
 
